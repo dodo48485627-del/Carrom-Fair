@@ -1,0 +1,348 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private player progression, wallet, inventory, settings, and match history owned strictly by the authenticated user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID matching the document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Player display name.",
+          "minLength": 1,
+          "maxLength": 48
+        },
+        "email": {
+          "type": "string",
+          "description": "Verified account email stored privately for owner only.",
+          "maxLength": 320
+        },
+        "photoURL": {
+          "type": "string",
+          "description": "Optional HTTPS avatar photo URL (never base64 data URI).",
+          "maxLength": 512
+        },
+        "avatarId": {
+          "type": "string",
+          "description": "Selected built-in avatar identifier.",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "frameId": {
+          "type": "string",
+          "description": "Selected profile frame identifier.",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "coins": {
+          "type": "integer",
+          "description": "In-game coins balance."
+        },
+        "gems": {
+          "type": "integer",
+          "description": "In-game gems balance."
+        },
+        "xp": {
+          "type": "integer",
+          "description": "Experience points within current level."
+        },
+        "level": {
+          "type": "integer",
+          "description": "Player progression level (1-200)."
+        },
+        "matchesPlayed": {
+          "type": "integer",
+          "description": "Total matches played."
+        },
+        "wins": {
+          "type": "integer",
+          "description": "Total matches won."
+        },
+        "winStreak": {
+          "type": "integer",
+          "description": "Current online win streak."
+        },
+        "bestStreak": {
+          "type": "integer",
+          "description": "Highest win streak achieved."
+        },
+        "coinsEarned": {
+          "type": "integer",
+          "description": "Cumulative coins earned."
+        },
+        "tokens": {
+          "type": "integer",
+          "description": "Match reward tokens."
+        },
+        "lang": {
+          "type": "string",
+          "description": "Selected UI language code.",
+          "enum": ["en", "bn", "hi", "ar"]
+        },
+        "equippedStriker": {
+          "type": "string",
+          "description": "Currently equipped striker name.",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "powerIndex": {
+          "type": "integer",
+          "description": "Selected power index."
+        },
+        "puckIndex": {
+          "type": "integer",
+          "description": "Selected puck skin index."
+        },
+        "unlockedStrikers": {
+          "type": "array",
+          "description": "Bounded list of unlocked striker names."
+        },
+        "strikerLevels": {
+          "type": "object",
+          "description": "Map of striker names to upgrade levels."
+        },
+        "pieceCounts": {
+          "type": "object",
+          "description": "Map of collectible piece counts."
+        },
+        "boxes": {
+          "type": "array",
+          "description": "Active event box slots (up to 5)."
+        },
+        "recentMatches": {
+          "type": "array",
+          "description": "Recent match records (up to 15)."
+        },
+        "settings": {
+          "type": "object",
+          "description": "Audio and haptics preferences."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest sync."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "avatarId",
+        "frameId",
+        "coins",
+        "gems",
+        "xp",
+        "level",
+        "matchesPlayed",
+        "wins",
+        "winStreak",
+        "bestStreak",
+        "coinsEarned",
+        "tokens",
+        "lang",
+        "equippedStriker",
+        "powerIndex",
+        "puckIndex",
+        "unlockedStrikers",
+        "strikerLevels",
+        "pieceCounts",
+        "boxes",
+        "recentMatches",
+        "settings",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public non-PII leaderboard summary readable by authenticated players and writable only by the owner.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID matching the document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Marks record as intentionally public on leaderboard."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Public player display name.",
+          "minLength": 1,
+          "maxLength": 48
+        },
+        "photoURL": {
+          "type": "string",
+          "description": "Optional HTTPS avatar photo URL.",
+          "maxLength": 512
+        },
+        "avatarId": {
+          "type": "string",
+          "description": "Selected built-in avatar identifier.",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "frameId": {
+          "type": "string",
+          "description": "Selected profile frame identifier.",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "level": {
+          "type": "integer",
+          "description": "Player level (1-200)."
+        },
+        "xp": {
+          "type": "integer",
+          "description": "Current level XP."
+        },
+        "wins": {
+          "type": "integer",
+          "description": "Total wins."
+        },
+        "matchesPlayed": {
+          "type": "integer",
+          "description": "Total matches played."
+        },
+        "bestStreak": {
+          "type": "integer",
+          "description": "Best win streak."
+        },
+        "coinsEarned": {
+          "type": "integer",
+          "description": "Total coins earned."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest update."
+        }
+      },
+      "required": [
+        "uid",
+        "isPublic",
+        "displayName",
+        "avatarId",
+        "frameId",
+        "level",
+        "xp",
+        "wins",
+        "matchesPlayed",
+        "bestStreak",
+        "coinsEarned",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RewardClaim": {
+      "title": "RewardClaim",
+      "description": "Immutable idempotency receipt preventing offline-earned rewards (coins, gems, XP) from ever being credited more than once.",
+      "type": "object",
+      "properties": {
+        "rewardId": {
+          "type": "string",
+          "description": "Unique client-generated reward ID matching the document ID.",
+          "minLength": 4,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user claiming the reward.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "source": {
+          "type": "string",
+          "enum": ["bot_match", "offline_match", "event_box", "token_claim", "reward", "initial_migration"],
+          "description": "Origin of the earned reward."
+        },
+        "coins": {
+          "type": "integer",
+          "description": "Coins credited by this claim."
+        },
+        "gems": {
+          "type": "integer",
+          "description": "Diamonds (gems) credited by this claim."
+        },
+        "xp": {
+          "type": "integer",
+          "description": "XP credited by this claim."
+        },
+        "wins": {
+          "type": "integer",
+          "description": "Match wins delta credited (0 or 1)."
+        },
+        "matchesPlayed": {
+          "type": "integer",
+          "description": "Matches played delta credited (0 or 1)."
+        },
+        "earnedAt": {
+          "type": "integer",
+          "description": "Epoch millisecond timestamp when the reward was earned offline."
+        },
+        "claimedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server timestamp when the reward was claimed in Firestore."
+        }
+      },
+      "required": [
+        "rewardId",
+        "uid",
+        "source",
+        "coins",
+        "gems",
+        "xp",
+        "wins",
+        "matchesPlayed",
+        "earnedAt",
+        "claimedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Private player account cloud save document, restricted strictly to its verified owner."
+    },
+    "/users/{userId}/rewardClaims/{rewardId}": {
+      "schema": {
+        "$ref": "#/entities/RewardClaim"
+      },
+      "description": "Immutable idempotency claim receipts under each user's private profile to guarantee offline rewards sync once and never duplicate."
+    },
+    "/leaderboard/{userId}": {
+      "schema": {
+        "$ref": "#/entities/LeaderboardEntry"
+      },
+      "description": "Public leaderboard summary (no PII/email), queryable by signed-in players and writable only by its verified owner."
+    }
+  }
+}

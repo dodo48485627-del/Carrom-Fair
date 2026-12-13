@@ -1,0 +1,6 @@
+{
+  "name": "Carrom Fair",
+  "description": "Online 1v1 multiplayer Carrom board game with Google Sign-In, cloud saves, leaderboards, and realistic sound & visual effects.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

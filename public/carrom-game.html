@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Carrom Fair</title>
+<link rel="stylesheet" href="/game/css/01-base-home.css">
+<link rel="stylesheet" href="/game/css/02-equip-board.css">
+<link rel="stylesheet" href="/game/css/03-extras-boxes.css">
+<link rel="stylesheet" href="/game/css/04-popups-modes.css">
+<link rel="stylesheet" href="/cf-upgrade.css">
+</head>
+<body>
+<div id="app">
+  <div class="top"></div>
+  <img class="logo" alt="Horizon Arena Carrom" src="/assets/game/splash-logo.png" decoding="async">
+  <div class="bottom">
+    <p class="loading" data-i="loading">Loading...</p>
+    <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <div class="fill" id="fill"></div>
+      <div class="pct" id="pct">0%</div>
+    </div>
+    <p class="wait" id="wait" data-i="wait">Please Wait...</p>
+    <p class="stage" id="stage"></p>
+  </div>
+</div>
+
+<div id="login" aria-hidden="true">
+  <button class="btn off-btn lang-btn" id="langBtn" type="button">
+    <svg viewBox="0 0 32 32" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="16" cy="16" r="12"/><path d="M4 16h24M16 4c-5 5-5 19 0 24M16 4c5 5 5 19 0 24"/></svg>
+    <span data-i="lang">Language</span>
+  </button>
+  <button class="btn off-btn" id="offBtn" type="button">
+    <svg viewBox="0 0 32 32" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M4 12c7-6 17-6 24 0M8 17c5-4 11-4 16 0M12 22c3-2 5-2 8 0"/><circle cx="16" cy="26" r="1.6" fill="#fff" stroke="none"/><path d="M5 5l22 22"/></svg>
+    <span data-i="offline">Offline Mode</span>
+  </button>
+  <img class="l-logo" alt="Carrom Fair" src="/assets/game/login-logo.webp" decoding="async">
+  <div class="l-main">
+    <div class="l-box">
+      <h2 data-i="login_h">Login to get bonus gems and coins</h2>
+      <p class="save" data-i="save">Save your stats!</p>
+      <button class="btn g-btn" id="googleBtn" type="button">
+        <span class="ico"><svg viewBox="0 0 64 64" fill="#fff" aria-hidden="true"><path d="M20 16h24c8 0 12 5 14 14l3 18c1 6-3 10-8 10-4 0-6-2-9-6l-2-3H22l-2 3c-3 4-5 6-9 6-5 0-9-4-8-10l3-18c2-9 6-14 14-14z"/><path d="M19 28v4h-4v4h4v4h4v-4h4v-4h-4v-4z" fill="#061dee"/><circle cx="42" cy="28" r="2.4" fill="#061dee"/><circle cx="48" cy="33" r="2.4" fill="#061dee"/><circle cx="42" cy="38" r="2.4" fill="#061dee"/><circle cx="36" cy="33" r="2.4" fill="#061dee"/></svg></span>
+        <span class="txt"><b data-i="google">Login with Google</b><span data-i="friends">Play with your friends!</span></span>
+      </button>
+    </div>
+    <button class="btn guest" id="guestBtn" type="button">
+      <svg viewBox="0 0 64 64" fill="#fff" aria-hidden="true"><circle cx="32" cy="20" r="12"/><path d="M8 60c0-14 10-22 24-22s24 8 24 22z"/></svg>
+      <span data-i="guest">Play as Guest</span>
+    </button>
+    <p class="legal"><span data-i="legal1">By playing our game, you confirm you accept our </span><a data-i="privacy_l">privacy policy</a><span data-i="legal2"> and </span><a data-i="terms_l">terms and conditions.</a><span data-i="legal3"></span></p>
+  </div>
+  <div class="links">
+    <a class="it"><svg viewBox="0 0 32 32" fill="none" stroke="#ff2323" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M16 3l11 4v8c0 7-5 12-11 14C10 27 5 22 5 15V7z"/><rect x="11.5" y="14" width="9" height="7" rx="1" fill="#ff2323" stroke="none"/><path d="M13 14v-2a3 3 0 016 0v2"/></svg><span data-i="privacy_b">Privacy Policy</span></a>
+    <span class="sep"></span>
+    <a class="it"><svg viewBox="0 0 32 32" fill="none" stroke="#ff2323" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h14l5 5v21H7z"/><path d="M12 12h9M12 17h9M12 22h9"/></svg><span data-i="terms_b">Terms &amp; Conditions</span></a>
+  </div>
+</div>
+<div id="home" aria-hidden="true">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+    <linearGradient id="gGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff7b0"/><stop offset=".4" stop-color="#ffce21"/><stop offset=".75" stop-color="#f39a00"/><stop offset="1" stop-color="#f07f00"/></linearGradient>
+    <linearGradient id="gBlue" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d5f6ff"/><stop offset=".4" stop-color="#2fb3ff"/><stop offset=".75" stop-color="#035fed"/><stop offset="1" stop-color="#0342e1"/></linearGradient>
+    <linearGradient id="gWood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#faad4c"/><stop offset=".5" stop-color="#e67a0f"/><stop offset="1" stop-color="#ca5f0b"/></linearGradient>
+    <linearGradient id="gCream" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3cc"/><stop offset="1" stop-color="#f7bb51"/></linearGradient>
+    <linearGradient id="gRed" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9a9a"/><stop offset=".5" stop-color="#ff2121"/><stop offset="1" stop-color="#e40000"/></linearGradient>
+    <linearGradient id="gTeal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#63fcee"/><stop offset=".55" stop-color="#0ae5d7"/><stop offset="1" stop-color="#04948e"/></linearGradient>
+    <radialGradient id="rWh" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".6" stop-color="#f8e6b8"/><stop offset="1" stop-color="#a39a84"/></radialGradient>
+    <radialGradient id="rBk" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#888"/><stop offset=".5" stop-color="#2a2a2a"/><stop offset="1" stop-color="#000"/></radialGradient>
+    <radialGradient id="rRd" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ff836f"/><stop offset=".55" stop-color="#f21908"/><stop offset="1" stop-color="#8a0a00"/></radialGradient>
+    <radialGradient id="rHi" cx=".35" cy=".3" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    <symbol id="cw" viewBox="0 0 10 10"><circle cx="5.4" cy="6.2" r="4" fill="#000" opacity=".3"/><circle cx="5" cy="5" r="4" fill="url(#rWh)" stroke="#0006" stroke-width=".4"/><circle cx="5" cy="5" r="2.2" fill="none" stroke="#9a917a" stroke-width=".4"/></symbol>
+    <symbol id="cb" viewBox="0 0 10 10"><circle cx="5.4" cy="6.2" r="4" fill="#000" opacity=".3"/><circle cx="5" cy="5" r="4" fill="url(#rBk)"/><circle cx="5" cy="5" r="2.2" fill="none" stroke="#666" stroke-width=".4"/></symbol>
+    <symbol id="cr" viewBox="0 0 10 10"><circle cx="5.4" cy="6.2" r="4" fill="#000" opacity=".3"/><circle cx="5" cy="5" r="4" fill="url(#rRd)"/><circle cx="5" cy="5" r="2.2" fill="none" stroke="#ffb0a0" stroke-width=".4"/></symbol>
+    <symbol id="brd" viewBox="0 0 112 104" overflow="visible">
+      <g transform="translate(0,8)"><g transform="matrix(.9,-.25,.35,.7,6,38)"><rect width="80" height="80" rx="5" fill="#512102"/></g></g>
+      <g transform="matrix(.9,-.25,.35,.7,6,38)">
+        <rect width="80" height="80" rx="5" fill="url(#gWood)" stroke="#662b02" stroke-width="1.2"/>
+        <rect x="6" y="6" width="68" height="68" rx="2" fill="url(#gCream)" stroke="#e1800e" stroke-width=".8"/>
+        <rect x="17" y="17" width="46" height="46" fill="none" stroke="#e2800e" stroke-width=".7"/>
+        <circle cx="40" cy="40" r="11" fill="none" stroke="#e2800e" stroke-width=".9"/>
+        <circle cx="11" cy="11" r="4.8" fill="#1a0b03"/><circle cx="69" cy="11" r="4.8" fill="#1a0b03"/><circle cx="11" cy="69" r="4.8" fill="#1a0b03"/><circle cx="69" cy="69" r="4.8" fill="#1a0b03"/>
+        <use href="#cb" x="36" y="29" width="8" height="8"/><use href="#cw" x="28" y="41" width="8" height="8"/><use href="#cw" x="44" y="41" width="8" height="8"/><use href="#cr" x="36" y="36" width="8" height="8"/>
+        <use href="#cb" x="18" y="52" width="7" height="7"/><use href="#cw" x="56" y="24" width="7" height="7"/>
+        <circle cx="42" cy="62" r="6.4" fill="#000" opacity=".3" transform="translate(1,2)"/><circle cx="42" cy="62" r="6.4" fill="currentColor" stroke="#0007" stroke-width=".6"/><circle cx="42" cy="62" r="6.4" fill="url(#rHi)"/><circle cx="42" cy="62" r="3.2" fill="none" stroke="#fff6" stroke-width=".6"/>
+      </g></symbol>
+    <symbol id="coin" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14.5" fill="url(#gGold)" stroke="#dd7600" stroke-width="2"/><circle cx="16" cy="16" r="10.5" fill="#f5a800" stroke="#fff2a0" stroke-width="1.4"/><path d="M16 8l2.4 5 5.4.6-4 3.7 1.1 5.3-4.9-2.7-4.9 2.7 1.1-5.3-4-3.7 5.4-.6z" fill="url(#gGold)" stroke="#ec7f00" stroke-width=".8"/><ellipse cx="11" cy="8" rx="6" ry="3" fill="#fff" opacity=".4" transform="rotate(-25 11 8)"/></symbol>
+    <symbol id="gem" viewBox="0 0 32 32"><path d="M7 4h18l6 8-15 17L1 12z" fill="url(#gBlue)" stroke="#0342e1" stroke-width="1.5" stroke-linejoin="round"/><path d="M1 12h30M7 4l4 8 5 17 5-17 4-8M11 12l5-8 5 8" fill="none" stroke="#d5f6ff" stroke-opacity=".8" stroke-width=".9"/><path d="M9 6h6l-3 5z" fill="#fff" opacity=".65"/></symbol>
+    <symbol id="chest" viewBox="0 0 48 42"><path d="M4 18h40v20a3 3 0 01-3 3H7a3 3 0 01-3-3z" fill="url(#gWood)" stroke="#662d02" stroke-width="2"/><path d="M4 18c0-9 8-14 20-14s20 5 20 14z" fill="url(#gWood)" stroke="#662d02" stroke-width="2"/><rect x="4" y="16" width="40" height="5" fill="url(#gGold)" stroke="#9f5700"/><rect x="10" y="7" width="5" height="33" fill="url(#gGold)" opacity=".9"/><rect x="33" y="7" width="5" height="33" fill="url(#gGold)" opacity=".9"/><rect x="20" y="17" width="8" height="11" rx="2" fill="url(#gGold)" stroke="#9f5700" stroke-width="1.5"/><circle cx="24" cy="21.5" r="1.6" fill="#662d02"/></symbol>
+  <linearGradient id="gWall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffbe6"/><stop offset="1" stop-color="#fabb4e"/></linearGradient>
+    <linearGradient id="gBrick" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f76739"/><stop offset="1" stop-color="#d83108"/></linearGradient>
+    <linearGradient id="gSkin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe6c6"/><stop offset="1" stop-color="#fa9c53"/></linearGradient>
+    <linearGradient id="gHair" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a1470a"/><stop offset="1" stop-color="#301202"/></linearGradient>
+    <linearGradient id="gShB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#71b6ff"/><stop offset=".5" stop-color="#216eff"/><stop offset="1" stop-color="#0346ec"/></linearGradient>
+    <linearGradient id="gShO" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc862"/><stop offset=".5" stop-color="#ff8d0b"/><stop offset="1" stop-color="#f06400"/></linearGradient>
+    <linearGradient id="gPurple" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9aee"/><stop offset=".5" stop-color="#d309ec"/><stop offset="1" stop-color="#9807d4"/></linearGradient>
+    <linearGradient id="gGlass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e6f8ff"/><stop offset="1" stop-color="#3ba1ff"/></linearGradient>
+    <radialGradient id="nBk" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#3a3a3a"/><stop offset=".45" stop-color="#0a0a0a"/><stop offset="1" stop-color="#000"/></radialGradient><radialGradient id="nWh" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".7" stop-color="#fff"/><stop offset="1" stop-color="#d9d9d9"/></radialGradient><radialGradient id="nRd" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ff5a48"/><stop offset=".5" stop-color="#f00000"/><stop offset="1" stop-color="#b30000"/></radialGradient><linearGradient id="gAvBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe6ff"/><stop offset=".55" stop-color="#3b83ff"/><stop offset="1" stop-color="#0839e7"/></linearGradient><linearGradient id="rfGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe9a0"/><stop offset=".45" stop-color="#f8b726"/><stop offset="1" stop-color="#e68f0a"/></linearGradient><linearGradient id="rfGold2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3c4"/><stop offset=".5" stop-color="#fccd4c"/><stop offset="1" stop-color="#f3a10c"/></linearGradient><linearGradient id="rfCream" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffaf0"/><stop offset="1" stop-color="#fadba2"/></linearGradient><linearGradient id="rfAv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#24a2ff"/><stop offset=".44" stop-color="#0a85f9"/><stop offset=".5" stop-color="#3fadff"/><stop offset=".56" stop-color="#087ef7"/><stop offset="1" stop-color="#036dec"/></linearGradient><radialGradient id="rfGemB" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#d6f3ff"/><stop offset=".35" stop-color="#46b1ff"/><stop offset=".75" stop-color="#0865f2"/><stop offset="1" stop-color="#0549eb"/></radialGradient><radialGradient id="rfCoinF" cx=".4" cy=".3" r=".85"><stop offset="0" stop-color="#ffdd62"/><stop offset=".55" stop-color="#ffbd1c"/><stop offset="1" stop-color="#ee9104"/></radialGradient><radialGradient id="rfGlowB" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#73d8ff" stop-opacity=".75"/><stop offset="1" stop-color="#73d8ff" stop-opacity="0"/></radialGradient><radialGradient id="rfGlowY" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffdd62" stop-opacity=".7"/><stop offset="1" stop-color="#ffdd62" stop-opacity="0"/></radialGradient><linearGradient id="auRim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff7b8"/><stop offset="0.3" stop-color="#ffd700"/><stop offset="0.55" stop-color="#b8860b"/><stop offset="0.75" stop-color="#ffdf33"/><stop offset="1" stop-color="#8c6200"/></linearGradient><linearGradient id="auFace" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe347"/><stop offset="0.45" stop-color="#ffc800"/><stop offset="0.62" stop-color="#ffe55c"/><stop offset="1" stop-color="#d49a00"/></linearGradient><linearGradient id="auMark" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffbe0"/><stop offset="0.5" stop-color="#ffe866"/><stop offset="1" stop-color="#f2b705"/></linearGradient><linearGradient id="gBlueD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6c95ff"/><stop offset=".5" stop-color="#0d3eed"/><stop offset="1" stop-color="#04239b"/></linearGradient>
+  </defs></svg>
+  <div class="h-top"><div class="rf-left"><div class="rf-av" id="hAvatar" role="button" aria-label="Profile"><div class="rf-av-in"><svg viewBox="0 0 73 73" shape-rendering="geometricPrecision"><rect width="73" height="73" fill="url(#rfAv)"/><g fill="#056ee9"><path d="M36.5 11c-8.5 0-13.5 6-13.5 15 0 5 1.2 8.200 3.200 10.800-.5 3-1.800 5.200-6.500 7C9.500 47 3 52 3 73h67c0-21-6.500-26-17.200-29.200-4.700-1.800-6-4-6.500-7C48.800 34.200 50 31 50 26c0-9-5-15-13.500-15z"/></g><path d="M36.500 11c-8.500 0-13.500 6-13.500 15" fill="none" stroke="#0475ec" stroke-opacity=".6" stroke-width="1"/></svg><img id="hAvImg" alt="" draggable="false" decoding="async"></div><div class="rf-star"><svg viewBox="0 0 54 52" shape-rendering="geometricPrecision"><path d="M27.00 2.50 L33.76 18.70 L51.25 20.12 L37.94 31.55 L41.99 48.63 L27.00 39.50 L12.01 48.63 L16.06 31.55 L2.75 20.12 L20.24 18.70z" fill="url(#rfGold)" stroke="#d98409" stroke-width="2" stroke-linejoin="round"/><path d="M27.00 6.00 L32.76 19.07 L46.97 20.51 L36.32 30.03 L39.34 43.99 L27.00 36.80 L14.66 43.99 L17.68 30.03 L7.03 20.51 L21.24 19.07z" fill="url(#rfGold2)" stroke="#fff3c0" stroke-opacity=".6" stroke-width=".8" stroke-linejoin="round"/></svg><b id="hLv">1</b></div></div><button class="rf-btn" id="hSet" type="button" aria-label="Settings"><svg viewBox="0 0 24 24" shape-rendering="geometricPrecision"><g transform="translate(0 1)"><path d="M10.03 4.66 L10.34 1.53 L13.66 1.53 L13.97 4.66 A7.6 7.6 0 0 1 15.80 5.42 L15.80 5.42 L18.23 3.42 L20.58 5.77 L18.58 8.20 A7.6 7.6 0 0 1 19.34 10.03 L19.34 10.03 L22.47 10.34 L22.47 13.66 L19.34 13.97 A7.6 7.6 0 0 1 18.58 15.80 L18.58 15.80 L20.58 18.23 L18.23 20.58 L15.80 18.58 A7.6 7.6 0 0 1 13.97 19.34 L13.97 19.34 L13.66 22.47 L10.34 22.47 L10.03 19.34 A7.6 7.6 0 0 1 8.20 18.58 L8.20 18.58 L5.77 20.58 L3.42 18.23 L5.42 15.80 A7.6 7.6 0 0 1 4.66 13.97 L4.66 13.97 L1.53 13.66 L1.53 10.34 L4.66 10.03 A7.6 7.6 0 0 1 5.42 8.20 L5.42 8.20 L3.42 5.77 L5.77 3.42 L8.20 5.42 A7.6 7.6 0 0 1 10.03 4.66 Z M12 8.1a3.9 3.9 0 100 7.8 3.9 3.9 0 100-7.8z" fill="#4b008c" stroke="#4b008c" stroke-width="1.2" stroke-linejoin="round" fill-rule="evenodd"/></g><path d="M10.03 4.66 L10.34 1.53 L13.66 1.53 L13.97 4.66 A7.6 7.6 0 0 1 15.80 5.42 L15.80 5.42 L18.23 3.42 L20.58 5.77 L18.58 8.20 A7.6 7.6 0 0 1 19.34 10.03 L19.34 10.03 L22.47 10.34 L22.47 13.66 L19.34 13.97 A7.6 7.6 0 0 1 18.58 15.80 L18.58 15.80 L20.58 18.23 L18.23 20.58 L15.80 18.58 A7.6 7.6 0 0 1 13.97 19.34 L13.97 19.34 L13.66 22.47 L10.34 22.47 L10.03 19.34 A7.6 7.6 0 0 1 8.20 18.58 L8.20 18.58 L5.77 20.58 L3.42 18.23 L5.42 15.80 A7.6 7.6 0 0 1 4.66 13.97 L4.66 13.97 L1.53 13.66 L1.53 10.34 L4.66 10.03 A7.6 7.6 0 0 1 5.42 8.20 L5.42 8.20 L3.42 5.77 L5.77 3.42 L8.20 5.42 A7.6 7.6 0 0 1 10.03 4.66 Z M12 8.1a3.9 3.9 0 100 7.8 3.9 3.9 0 100-7.8z" fill="url(#rfCream)" stroke="url(#rfCream)" stroke-width="1.2" stroke-linejoin="round" fill-rule="evenodd"/></svg></button></div><div class="rf-right"><div class="rf-pill" id="pGem"><img class="rf-ic" id="hGemIcon" alt="" draggable="false" decoding="async"><b id="hGem">0</b><button class="rf-plus" type="button" data-soon aria-label="Add"></button></div><div class="rf-pill" id="pCoin"><img class="rf-ic" id="hCoinIcon" alt="" draggable="false" decoding="async"><b id="hCoin">0</b><button class="rf-plus" type="button" data-soon aria-label="Add"></button></div></div></div>
+  <!-- ================= HOME BANNER (start) =================
+       Separate module. Picture = #banner-image-data (end of file).
+       Put anything that must appear ON the banner inside #bannerContent.
+       Keep it between .h-top (top bar) and .h-nav (bottom menu). -->
+  <div id="homeBanner" role="img" aria-label="Carrom Fair banner">
+    <img class="banner-img" id="bannerImg" alt="" draggable="false" decoding="async">
+    <div class="banner-blend top"></div><div class="banner-blend bottom"></div><!-- edge colour match with top bar / bottom menu -->
+    <div id="bannerContent"><!-- future items on top of the banner go here --></div>
+  </div>
+  <!-- ================= HOME BANNER (end) ================= -->
+  <div class="h-nav t3">
+    <button data-nav="home" class="on" type="button"><span class="ni"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="#dff5ff" stroke="#1684d9" stroke-width="3"/><path d="M13 31 32 15l19 16" fill="none" stroke="#075ca8" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 29v20h24V29L32 19z" fill="#43b9ff" stroke="#075ca8" stroke-width="2.5" stroke-linejoin="round"/><path d="M28 49V37a4 4 0 0 1 8 0v12" fill="#fff" stroke="#075ca8" stroke-width="2"/></svg></span><span data-i="h_home"></span></button>
+    <button data-nav="friends" type="button"><span class="ni"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="22" cy="22" r="9" fill="#ffe18b" stroke="#9a5b00" stroke-width="2.5"/><circle cx="43" cy="21" r="8" fill="#bcecff" stroke="#0875b8" stroke-width="2.5"/><path d="M5 53c1-12 7-19 17-19s17 7 18 19z" fill="#28a6f0" stroke="#07558f" stroke-width="2.5"/><path d="M35 51c1-10 4-16 10-16 8 0 13 6 14 16z" fill="#7c64e8" stroke="#40328f" stroke-width="2.5"/><path d="m25 40 7 6 7-6" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg></span><span data-i="h_friends"></span></button>
+    <button data-nav="equipment" type="button"><span class="ni"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="m13 47 25-25 8 8-25 25a6 6 0 0 1-8-8z" fill="#d9f3ff" stroke="#07558f" stroke-width="3"/><path d="m34 18 8-8 5 5 8-1-1 8-8 8z" fill="#ffd15c" stroke="#8c5100" stroke-width="2.5" stroke-linejoin="round"/><path d="M13 13h14M20 6v14" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/><circle cx="17" cy="49" r="3" fill="#0879cf"/></svg></span><span data-i="h_equip"></span></button>
+    <button data-nav="events" data-soon type="button"><span class="ni"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M20 10h24v9c0 13-5 20-12 20s-12-7-12-20z" fill="#ffd45e" stroke="#8c5100" stroke-width="3"/><path d="M20 15H9v7c0 8 6 12 14 12M44 15h11v7c0 8-6 12-14 12" fill="none" stroke="#ffd45e" stroke-width="5" stroke-linecap="round"/><path d="M32 39v10M22 54h20M25 49h14" stroke="#e9f8ff" stroke-width="4" stroke-linecap="round"/><path d="m32 16 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2-4.5-4.4 6.2-.9z" fill="#fff4bd"/></svg></span><span data-i="h_events"></span></button>
+    <button data-nav="shop" data-soon type="button"><span class="ni"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M12 25h40l-4 31H16z" fill="#45baff" stroke="#07558f" stroke-width="3" stroke-linejoin="round"/><path d="M22 26c0-9 4-15 10-15s10 6 10 15" fill="none" stroke="#ffe18b" stroke-width="5" stroke-linecap="round"/><path d="M21 35h22M23 43h18" stroke="#e9f8ff" stroke-width="3" stroke-linecap="round"/><circle cx="32" cy="49" r="3" fill="#ffe18b"/></svg></span><span data-i="h_shop"></span></button>
+  </div>
+</div>
+<div id="netPop" role="dialog" aria-modal="true" aria-hidden="true">
+  <div class="pop-card">
+    <button class="pop-x" id="popX" type="button" aria-label="Close">&#10005;</button>
+    <h3 id="popTitle">No internet connection</h3>
+    <div class="np-b">
+    <p id="popMsg"></p>
+    <button class="btn pop-btn pop-off" id="popOff" type="button"><span data-i="offline">Offline Mode</span></button>
+    <button class="btn pop-btn pop-on" id="popOn" type="button"><span data-i="online">Play Online</span></button>
+    </div>
+  </div>
+</div>
+<div id="modePop" role="dialog" aria-modal="true" aria-hidden="true">
+  <div class="pop-card">
+    <button class="pop-x" id="modeX" type="button" aria-label="Close">&#10005;</button>
+    <h3 data-i="offline">Offline Mode</h3>
+    <div class="np-b mp-b">
+      <button class="mp-opt" type="button" data-mode="disc" aria-label="Play Disc Pool"><img alt="Play Disc Pool" draggable="false" src="/assets/game/mode-disc.webp" decoding="async" loading="lazy"></button>
+      <button class="mp-opt" type="button" data-mode="carrom" aria-label="Play Carrom"><img alt="Play Carrom" draggable="false" src="/assets/game/mode-carrom.webp" decoding="async" loading="lazy"></button>
+      <button class="mp-opt" type="button" data-mode="freestyle" aria-label="Play Freestyle"><img alt="Play Freestyle" draggable="false" src="/assets/game/mode-freestyle.webp" decoding="async" loading="lazy"></button>
+    </div>
+  </div>
+</div>
+<div id="langPop" role="dialog" aria-modal="true" aria-hidden="true">
+  <div class="lg-p">
+    <button class="lg-x" id="langX" type="button" aria-label="Close">&#10005;</button>
+    <h3 data-i="lang_title">Select Language</h3>
+    <div class="lg-b">
+      <div class="lg-list">
+        <button class="lg-row lang-opt" data-lang="en" type="button"><span class="lg-n">English</span><i class="lg-ck"></i></button>
+        <button class="lg-row lang-opt" data-lang="bn" type="button"><span class="lg-n">বাংলা</span><i class="lg-ck"></i></button>
+        <button class="lg-row lang-opt" data-lang="hi" type="button"><span class="lg-n">हिन्दी</span><i class="lg-ck"></i></button>
+        <button class="lg-row lang-opt" data-lang="ar" type="button"><span class="lg-n">العربية</span><i class="lg-ck"></i></button>
+      </div>
+      <button class="lg-save" id="lgSave" type="button"><span id="lgSaveT">Save</span></button>
+      <div class="lg-load" id="lgLoad"><p class="lg-ld" id="lgLd">Loading...</p><div class="lg-bar"><div class="lg-fill" id="lgFill"></div><div class="lg-pct" id="lgPct">0%</div></div><p class="lg-wt" id="lgWt">Please Wait...</p></div>
+    </div>
+  </div>
+</div>
+
+<div id="offMatch" aria-hidden="true">
+  <div id="omBoard"><i class="ph" style="left:2.94%;top:3.54%;width:10.19%;height:10.55%"></i><i class="ph" style="left:86.75%;top:3.54%;width:10.19%;height:10.55%"></i><i class="ph" style="left:2.94%;top:86.15%;width:10.19%;height:10.43%"></i><i class="ph" style="left:86.75%;top:86.15%;width:10.19%;height:10.43%"></i><img id="omBoardImg" alt="Carrom board" draggable="false" src="/assets/game/board-classic.webp" decoding="async" loading="lazy"><div id="bStriker" aria-hidden="true"><span id="bPower" class="b-power"></span><span class="bs-disc sdisc"></span></div></div>
+  <div class="mp p1" id="mp1"><svg class="mp-av" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="mpb1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f93e8"/><stop offset=".62" stop-color="#8fe0c8"/><stop offset="1" stop-color="#3f9a5a"/></linearGradient><linearGradient id="mps1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1768b5"/><stop offset="1" stop-color="#123b83"/></linearGradient><clipPath id="mpc1"><rect width="100" height="100" rx="9"/></clipPath></defs><g clip-path="url(#mpc1)"><rect width="100" height="100" fill="url(#mpb1)"/><path d="M50 13C37 13 30 22 31 36C31 46 35 55 40 59L39 66C37 70 22 72 17 80C13 86 12 93 12 100H88C88 93 87 86 83 80C78 72 63 70 61 66L60 59C65 55 69 46 69 36C70 22 63 13 50 13Z" fill="url(#mps1)"/></g><rect x="2" y="2" width="96" height="96" rx="8" fill="none" stroke="#e8864a" stroke-width="4"/></svg><div class="mp-nm">Player 1</div><div class="mp-sc"><b id="mpScore1">0</b><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18.5" fill="#2b2b2e" stroke="#0c0c0d" stroke-width="2.5"/><circle cx="20" cy="20" r="11.5" fill="none" stroke="#6d6d72" stroke-width="2.5"/><circle cx="20" cy="20" r="7" fill="none" stroke="#6d6d72" stroke-width="1.2" opacity=".6"/></svg></div></div>
+  <div class="mp p2" id="mp2"><svg class="mp-av" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="mpb2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffa000"/><stop offset=".62" stop-color="#ff8a10"/><stop offset="1" stop-color="#f0430a"/></linearGradient><linearGradient id="mps2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c85400"/><stop offset="1" stop-color="#b01e00"/></linearGradient><clipPath id="mpc2"><rect width="100" height="100" rx="9"/></clipPath></defs><g clip-path="url(#mpc2)"><rect width="100" height="100" fill="url(#mpb2)"/><path d="M50 13C37 13 30 22 31 36C31 46 35 55 40 59L39 66C37 70 22 72 17 80C13 86 12 93 12 100H88C88 93 87 86 83 80C78 72 63 70 61 66L60 59C65 55 69 46 69 36C70 22 63 13 50 13Z" fill="url(#mps2)"/></g><rect x="2" y="2" width="96" height="96" rx="8" fill="none" stroke="#e8864a" stroke-width="4"/></svg><div class="mp-nm">Player 2</div><div class="mp-sc"><b id="mpScore2">0</b><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18.5" fill="#f7ecdc" stroke="#bda588" stroke-width="2.5"/><circle cx="20" cy="20" r="11.5" fill="none" stroke="#cdb598" stroke-width="2.5"/><circle cx="20" cy="20" r="7" fill="none" stroke="#cdb598" stroke-width="1.2" opacity=".6"/></svg></div></div>
+  <div class="sbar sb-top" data-side="top" role="slider" tabindex="0" aria-label="Top striker slider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><span class="sk sdisc"></span></div>
+  <div class="sbar sb-bot" data-side="bottom" role="slider" tabindex="0" aria-label="Bottom striker slider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><span class="sk sdisc"></span></div>
+  <button class="btn" id="exitMatch" type="button"><span data-i="exit">Exit Match</span></button>
+  <button id="mmBtn" type="button" aria-label="Menu" aria-expanded="false"><i></i><i></i><i></i></button>
+  <div id="mmShade"></div>
+  <div id="mmMenu" role="menu">
+    <button id="mmOpt" type="button" role="menuitem"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="9" fill="none" stroke="#ffe08a" stroke-width="5" stroke-dasharray="3.5 3.5"/><circle cx="16" cy="16" r="7" fill="#ffe08a"/><circle cx="16" cy="16" r="3" fill="#6a14ba"/></svg><span data-i="mm_opt">Options</span></button>
+    
+    <button id="mmLv" class="lv" type="button" role="menuitem"><svg viewBox="0 0 32 32" fill="none" stroke="#ffb4b4" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 5H6v22h7"/><path d="M12 16h15M21 10l6 6-6 6"/></svg><span data-i="mm_leave">Leave</span></button>
+  </div>
+  <div id="mmLeave" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="mm-card">
+      <button id="mmX" type="button" aria-label="Close">&#10005;</button>
+      <h3 data-i="mm_lt">Leave Match</h3>
+      <p class="mm-msg" data-i="mm_lm">You will lose if you leave!</p>
+      <div class="mm-row">
+        <button id="mmGo" class="mm-b rd" type="button"><span data-i="mm_leave">Leave</span></button>
+        <button id="mmKeep" class="mm-b gr" type="button"><span data-i="mm_keep">Keep Playing</span></button>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="connecting" aria-hidden="true">
+  <div class="cn-st">
+    <div class="cn-ex t"></div><div class="cn-ex b"></div>
+    <img class="cn-bg" alt="" src="/assets/game/conn-bg.jpg" decoding="async" loading="lazy">
+    <div class="cn-spin">
+      <img class="cn-disc" alt="" src="/assets/game/conn-disc.png" decoding="async" loading="lazy">
+      <svg viewBox="0 0 208 208" aria-hidden="true"><g class="cn-ring" fill="none" stroke="#fff" stroke-width="12"><path d="M143.3 19.7A93 93 0 0 1 152.2 24.5" opacity="0.06"/><path d="M150.5 23.5A93 93 0 0 1 158.9 29.0" opacity="0.07"/><path d="M157.3 27.8A93 93 0 0 1 165.3 34.0" opacity="0.07"/><path d="M163.8 32.8A93 93 0 0 1 171.1 39.6" opacity="0.08"/><path d="M169.8 38.2A93 93 0 0 1 176.5 45.7" opacity="0.09"/><path d="M175.2 44.2A93 93 0 0 1 181.3 52.3" opacity="0.10"/><path d="M180.2 50.7A93 93 0 0 1 185.5 59.2" opacity="0.11"/><path d="M184.5 57.5A93 93 0 0 1 189.1 66.5" opacity="0.12"/><path d="M188.3 64.7A93 93 0 0 1 192.0 74.0" opacity="0.13"/><path d="M191.4 72.2A93 93 0 0 1 194.3 81.8" opacity="0.15"/><path d="M193.8 79.9A93 93 0 0 1 195.9 89.8" opacity="0.16"/><path d="M195.6 87.9A93 93 0 0 1 196.8 97.8" opacity="0.17"/><path d="M196.6 95.9A93 93 0 0 1 197.0 105.9" opacity="0.19"/><path d="M197.0 104.0A93 93 0 0 1 196.5 114.0" opacity="0.20"/><path d="M196.6 112.1A93 93 0 0 1 195.2 122.1" opacity="0.22"/><path d="M195.6 120.1A93 93 0 0 1 193.3 129.9" opacity="0.24"/><path d="M193.8 128.1A93 93 0 0 1 190.7 137.6" opacity="0.25"/><path d="M191.4 135.8A93 93 0 0 1 187.4 145.1" opacity="0.27"/><path d="M188.3 143.3A93 93 0 0 1 183.5 152.2" opacity="0.29"/><path d="M184.5 150.5A93 93 0 0 1 179.0 158.9" opacity="0.31"/><path d="M180.2 157.3A93 93 0 0 1 174.0 165.3" opacity="0.32"/><path d="M175.2 163.8A93 93 0 0 1 168.4 171.1" opacity="0.34"/><path d="M169.8 169.8A93 93 0 0 1 162.3 176.5" opacity="0.36"/><path d="M163.8 175.2A93 93 0 0 1 155.7 181.3" opacity="0.38"/><path d="M157.3 180.2A93 93 0 0 1 148.8 185.5" opacity="0.40"/><path d="M150.5 184.5A93 93 0 0 1 141.5 189.1" opacity="0.42"/><path d="M143.3 188.3A93 93 0 0 1 134.0 192.0" opacity="0.44"/><path d="M135.8 191.4A93 93 0 0 1 126.2 194.3" opacity="0.47"/><path d="M128.1 193.8A93 93 0 0 1 118.2 195.9" opacity="0.49"/><path d="M120.1 195.6A93 93 0 0 1 110.2 196.8" opacity="0.51"/><path d="M112.1 196.6A93 93 0 0 1 102.1 197.0" opacity="0.53"/><path d="M104.0 197.0A93 93 0 0 1 94.0 196.5" opacity="0.56"/><path d="M95.9 196.6A93 93 0 0 1 85.9 195.2" opacity="0.58"/><path d="M87.9 195.6A93 93 0 0 1 78.1 193.3" opacity="0.60"/><path d="M79.9 193.8A93 93 0 0 1 70.4 190.7" opacity="0.63"/><path d="M72.2 191.4A93 93 0 0 1 62.9 187.4" opacity="0.65"/><path d="M64.7 188.3A93 93 0 0 1 55.8 183.5" opacity="0.68"/><path d="M57.5 184.5A93 93 0 0 1 49.1 179.0" opacity="0.70"/><path d="M50.7 180.2A93 93 0 0 1 42.7 174.0" opacity="0.73"/><path d="M44.2 175.2A93 93 0 0 1 36.9 168.4" opacity="0.75"/><path d="M38.2 169.8A93 93 0 0 1 31.5 162.3" opacity="0.78"/><path d="M32.8 163.8A93 93 0 0 1 26.7 155.7" opacity="0.81"/><path d="M27.8 157.3A93 93 0 0 1 22.5 148.8" opacity="0.83"/><path d="M23.5 150.5A93 93 0 0 1 18.9 141.5" opacity="0.86"/><path d="M19.7 143.3A93 93 0 0 1 16.0 134.0" opacity="0.89"/><path d="M16.6 135.8A93 93 0 0 1 13.7 126.2" opacity="0.92"/><path d="M14.2 128.1A93 93 0 0 1 12.1 118.2" opacity="0.94"/><path d="M12.4 120.1A93 93 0 0 1 11.2 110.2" opacity="0.97"/><path d="M11.4 112.1A93 93 0 0 1 11.0 102.1" opacity="1.00"/><circle cx="11.0" cy="104.0" r="6" fill="#fff" stroke="none"/></g></svg>
+    </div>
+    <p class="cn-txt" id="cnTxt" aria-live="polite">Connecting</p>
+    <div class="cn-tip" id="cnTip">Tip: Win matches to win chests</div>
+  </div>
+</div>
+<div id="toast"></div>
+
+<div id="ft" aria-hidden="true"><header class="ft-top"><span>👤 Player</span><span id="ftGems">💎 0</span><span id="ftCoins">🪙 0</span></header><div class="ft-title">Freestyle</div><div class="ft-stage" id="ftStage"><div id="ftCards"></div><button class="ft-arrow ft-prev" aria-label="Previous table">◀</button><button class="ft-arrow ft-next" aria-label="Next table">▶</button></div><button class="ft-back st-bk" type="button" aria-label="Back"><svg viewBox="0 0 24 24" fill="#fff" stroke="#063a0c" stroke-width="1.2" stroke-linejoin="round"><path d="M2 12l9-8v5h11v6H11v5z"/></svg></button><div class="ft-dialog"><div class="ft-box" role="dialog" aria-modal="true"><h2></h2><p></p><button>OK</button><button class="ft-close" type="button" aria-label="Close">×</button></div></div></div>
+
+<div id="tkPage" aria-hidden="true"><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <linearGradient id="tkRg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe27a"/><stop offset=".45" stop-color="#ff9a1f"/><stop offset="1" stop-color="#a84a00"/></linearGradient>
+  <radialGradient id="tkVg" cx=".4" cy=".3" r=".8"><stop offset="0" stop-color="#e58bff"/><stop offset=".55" stop-color="#9a2cf0"/><stop offset="1" stop-color="#5a12b0"/></radialGradient>
+  <linearGradient id="tkSg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffbc8"/><stop offset=".6" stop-color="#ffd21a"/><stop offset="1" stop-color="#e58a00"/></linearGradient>
+  <linearGradient id="tkCg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff07a"/><stop offset=".55" stop-color="#ffc400"/><stop offset="1" stop-color="#d98a00"/></linearGradient>
+  <linearGradient id="tnGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0a0"/><stop offset=".5" stop-color="#f2b92c"/><stop offset="1" stop-color="#a8650a"/></linearGradient><linearGradient id="tnNavy" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a2aa8"/><stop offset="1" stop-color="#1a0c54"/></linearGradient><linearGradient id="tnDark" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a87420"/><stop offset="1" stop-color="#4a2c06"/></linearGradient><radialGradient id="tnCoin" cx=".4" cy=".3" r=".9"><stop offset="0" stop-color="#fff3b0"/><stop offset=".5" stop-color="#ffc928"/><stop offset="1" stop-color="#c27a0a"/></radialGradient><linearGradient id="tkGg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe6ff"/><stop offset=".5" stop-color="#3f8bff"/><stop offset="1" stop-color="#1a47c8"/></linearGradient>
+</defs></svg>
+<div class="tk-p" id="tkPanel"><button class="tk-x" id="tkX" type="button" aria-label="Close">&#10005;</button>
+ <h3 id="tkHd"></h3>
+ <div class="tk-b"><div class="tk-bal"><span id="tkBarIc"></span><div class="tk-bt"><div class="tk-bl" id="tkBl"></div><div class="tk-bn" id="tkBn">0</div></div></div>
+  <div class="tk-note" id="tkNote"></div>
+  <div class="tk-list" id="tkList"></div></div>
+ <div class="tk-msg" id="tkMsg"></div></div></div>
+<!-- Extracted Asset Path Registry -->
+<script type="text/plain" id="banner-image-data">/assets/game/banner-home.webp</script>
+<script type="text/plain" id="playmenu-img-disc">/assets/game/playmenu-disc.webp</script>
+<script type="text/plain" id="playmenu-img-carrom">/assets/game/playmenu-carrom.webp</script>
+<script type="text/plain" id="playmenu-img-free">/assets/game/playmenu-free.webp</script>
+<script type="text/plain" id="topicons-img-gem">/assets/game/top-gem.png</script>
+<script type="text/plain" id="topicons-img-coin">/assets/game/top-coin.png</script>
+<script type="text/plain" id="hx-img-rewards">/assets/game/hx-rewards.webp</script>
+<script type="text/plain" id="hx-img-lucky">/assets/game/hx-lucky.webp</script>
+<script type="text/plain" id="hx-img-leader">/assets/game/hx-leader.webp</script>
+<script type="text/plain" id="hx-img-gift">/assets/game/hx-gift.webp</script>
+<script type="text/plain" id="ftmode-img-disc">/assets/game/ftmode-disc.svg</script>
+<script type="text/plain" id="ftmode-img-carrom">/assets/game/ftmode-carrom.svg</script>
+<script type="text/plain" id="ftmode-img-free">/assets/game/ftmode-free.svg</script>
+<!-- Modular Game Scripts (Strict Sequential Order) -->
+<script defer src="/game/js/01-core-loader.js"></script>
+<script defer src="/game/js/02-profile-equip.js"></script>
+<script defer src="/game/js/03-board-physics.js"></script>
+<script defer src="/game/js/04-extras-boxes.js"></script>
+<script defer src="/game/js/05-upgrades-tokens.js"></script>
+<script defer src="/game/js/06-rules-modes-ui.js"></script>
+<script defer src="/cf-upgrade.js"></script>
+</body>
+</html>
