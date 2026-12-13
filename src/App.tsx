@@ -41,13 +41,15 @@ function CarromShell() {
   const rewardsFlushInFlightRef = useRef<Promise<CloudGameState | null> | null>(null);
   const iframeReadyRef = useRef(false);
   const googlePopupInFlightRef = useRef(false);
+  const sessionPhotoBustRef = useRef<number>(Date.now());
+  const photoReloadInFlightRef = useRef<Promise<void> | null>(null);
 
   const [lang, setLang] = useState('bn');
   const [inMatch, setInMatch] = useState(false);
   const [showIOSGuideExternal, setShowIOSGuideExternal] = useState(false);
 
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
-  const { updateAvailable, hasPendingUpdate, isUpdating, checkForUpdates, applyUpdate, dismissUpdate } =
+  const { updateAvailable, hasPendingUpdate, isUpdating, checkForUpdates, applyUpdate } =
     usePWAUpdate();
 
   const postToGame = useCallback((message: Record<string, unknown>) => {
@@ -101,21 +103,92 @@ function CarromShell() {
     return '';
   };
 
-  const buildAuthPayload = (user: User | null, cloudSave: CloudGameState | null) => ({
-    type: 'cf:auth_state',
-    signedIn: Boolean(user),
-    user: user
-      ? {
-          uid: user.uid,
-          email: user.email || '',
-          displayName: user.displayName || 'Carrom Player',
-          photoURL: getBestUserPhoto(user),
-        }
-      : null,
-    cloudSave,
-  });
+  const stripPhotoBust = (url?: string | null): string => {
+    if (!url || typeof url !== 'string') return '';
+    return url.replace(/([?&])t=\d+/g, '$1').replace(/[?&]$/, '');
+  };
+
+  const addPhotoBust = (url: string, ts = Date.now()): string => {
+    const clean = stripPhotoBust(url);
+    if (!clean) return '';
+    return `${clean}${clean.includes('?') ? '&' : '?'}t=${ts}`;
+  };
 
   const isDeviceOnline = () => typeof navigator === 'undefined' || navigator.onLine !== false;
+
+  const buildAuthPayload = (user: User | null, cloudSave: CloudGameState | null) => {
+    const authPhoto = getBestUserPhoto(user);
+    const cloudPhoto =
+      cloudSave && typeof cloudSave.photoURL === 'string' && cloudSave.photoURL.startsWith('https://')
+        ? cloudSave.photoURL
+        : '';
+    const basePhoto = isDeviceOnline() ? authPhoto || cloudPhoto : cloudPhoto || authPhoto;
+    const effectivePhoto = basePhoto
+      ? isDeviceOnline()
+        ? addPhotoBust(basePhoto, sessionPhotoBustRef.current)
+        : cloudPhoto || authPhoto
+      : '';
+    return {
+      type: 'cf:auth_state',
+      signedIn: Boolean(user),
+      user: user
+        ? {
+            uid: user.uid,
+            email: user.email || '',
+            displayName: user.displayName || 'Carrom Player',
+            photoURL: effectivePhoto,
+          }
+        : null,
+      cloudSave: cloudSave && effectivePhoto ? { ...cloudSave, photoURL: effectivePhoto } : cloudSave,
+    };
+  };
+
+  const refreshAuthPhotoOnStartup = useCallback(
+    async (user: User) => {
+      if (!user || !isDeviceOnline()) return;
+      if (photoReloadInFlightRef.current) {
+        return photoReloadInFlightRef.current;
+      }
+      const task = (async () => {
+        try {
+          await Promise.race([
+            user.reload(),
+            new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 1200)),
+          ]);
+        } catch {
+          // Reload timeout is non-fatal
+        }
+        const reloaded = auth.currentUser || user;
+        currentUserRef.current = reloaded;
+        const freshBase = getBestUserPhoto(reloaded);
+        if (!freshBase) return;
+        sessionPhotoBustRef.current = Date.now();
+        const freshPhoto = addPhotoBust(freshBase, sessionPhotoBustRef.current);
+        if (latestLocalStateRef.current && Object.keys(latestLocalStateRef.current).length > 0) {
+          latestLocalStateRef.current = {
+            ...latestLocalStateRef.current,
+            photoURL: freshPhoto,
+          };
+        }
+        if (iframeReadyRef.current) {
+          postToGame({
+            type: 'cf:google_photo_updated',
+            ok: true,
+            signedIn: true,
+            photoURL: freshPhoto,
+            selectAvatar: false,
+          });
+        }
+      })();
+      photoReloadInFlightRef.current = task;
+      try {
+        await task;
+      } finally {
+        photoReloadInFlightRef.current = null;
+      }
+    },
+    [postToGame]
+  );
 
   const mergePendingRewardsCache = (rewards?: OfflineRewardInput[]) => {
     if (!Array.isArray(rewards) || !rewards.length) return pendingRewardsCacheRef.current;
@@ -241,6 +314,9 @@ function CarromShell() {
         if (iframeReadyRef.current) {
           postToGame(buildAuthPayload(user, merged));
         }
+        if (isDeviceOnline()) {
+          void refreshAuthPhotoOnStartup(user);
+        }
       } catch (error) {
         console.error('Auth state cloud load failed:', error);
         if (iframeReadyRef.current) {
@@ -270,6 +346,9 @@ function CarromShell() {
           }
           const user = currentUserRef.current;
           if (user) {
+            if (isDeviceOnline()) {
+              void refreshAuthPhotoOnStartup(user);
+            }
             try {
               const cloud = await loadCloudUserSave(user);
               let merged = mergeCloudAndLocal(cloud, latestLocalStateRef.current, user);
@@ -452,13 +531,20 @@ function CarromShell() {
             });
             break;
           }
-          const immediatePhoto = getBestUserPhoto(user);
+          const immediateBase = getBestUserPhoto(user);
+          const immediatePhoto = addPhotoBust(immediateBase);
           if (immediatePhoto) {
+            latestLocalStateRef.current = {
+              ...(latestLocalStateRef.current || {}),
+              avatarId: 'av0',
+              photoURL: immediatePhoto,
+            };
             postToGame({
               type: 'cf:google_photo_updated',
               ok: true,
               signedIn: true,
               photoURL: immediatePhoto,
+              selectAvatar: true,
             });
           }
           void (async () => {
@@ -467,20 +553,39 @@ function CarromShell() {
                 user.reload(),
                 new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 900)),
               ]);
-            } catch (_) {}
+            } catch {
+              // Reload timeout is non-fatal; continue with immediate photo
+            }
             const reloaded = auth.currentUser || user;
             currentUserRef.current = reloaded;
-            const freshPhoto = getBestUserPhoto(reloaded) || immediatePhoto;
-            postToGame({
-              type: 'cf:google_photo_updated',
-              ok: Boolean(freshPhoto),
-              signedIn: true,
-              photoURL: freshPhoto,
-            });
+            const freshBase = getBestUserPhoto(reloaded) || immediateBase;
+            const freshPhoto =
+              freshBase && stripPhotoBust(freshBase) === stripPhotoBust(immediatePhoto) && immediatePhoto
+                ? immediatePhoto
+                : addPhotoBust(freshBase);
             if (freshPhoto) {
-              void saveCloudState(reloaded, {
+              sessionPhotoBustRef.current = Date.now();
+              latestLocalStateRef.current = {
                 ...(latestLocalStateRef.current || {}),
+                avatarId: 'av0',
                 photoURL: freshPhoto,
+              };
+              if (freshPhoto !== immediatePhoto) {
+                postToGame({
+                  type: 'cf:google_photo_updated',
+                  ok: true,
+                  signedIn: true,
+                  photoURL: freshPhoto,
+                  selectAvatar: true,
+                });
+              }
+              void saveCloudState(reloaded, latestLocalStateRef.current);
+            } else {
+              postToGame({
+                type: 'cf:google_photo_updated',
+                ok: false,
+                signedIn: true,
+                photoURL: '',
               });
             }
           })();
@@ -528,13 +633,13 @@ function CarromShell() {
       unsubAuth();
       if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
     };
-  }, [flushOfflineRewards, postToGame]);
+  }, [flushOfflineRewards, postToGame, refreshAuthPhotoOnStartup]);
 
   return (
     <div className="fixed inset-0 w-full h-full bg-[#090314] overflow-hidden">
       <iframe
         ref={iframeRef}
-        src="/carrom-game.html"
+        src={`/carrom-game.html?v=${encodeURIComponent(__APP_BUILD_ID__)}`}
         title="Carrom Fair"
         className="w-full h-full border-0 block"
         allow="autoplay"
@@ -544,18 +649,19 @@ function CarromShell() {
         isUpdating={isUpdating}
         lang={lang}
         onUpdate={() => void applyUpdate()}
-        onDismiss={dismissUpdate}
       />
-      <PWAInstallButton
-        isInstallable={isInstallable}
-        isInstalled={isInstalled}
-        isIOS={isIOS}
-        inMatch={inMatch}
-        lang={lang}
-        showIOSGuideExternal={showIOSGuideExternal}
-        onCloseIOSGuideExternal={() => setShowIOSGuideExternal(false)}
-        onInstall={install}
-      />
+      {!updateAvailable && (
+        <PWAInstallButton
+          isInstallable={isInstallable}
+          isInstalled={isInstalled}
+          isIOS={isIOS}
+          inMatch={inMatch}
+          lang={lang}
+          showIOSGuideExternal={showIOSGuideExternal}
+          onCloseIOSGuideExternal={() => setShowIOSGuideExternal(false)}
+          onInstall={install}
+        />
+      )}
       <OfflineIndicator lang={lang} />
     </div>
   );

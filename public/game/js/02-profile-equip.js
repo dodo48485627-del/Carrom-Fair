@@ -3,8 +3,9 @@
 (function(){
   var $=function(i){return document.getElementById(i)};
   if(!$('hAvatar'))return;
-  var DEF='/assets/game/avatar-default.jpg',SK='carrom_profile_v2',S={id:String(100000000+Math.floor(Math.random()*900000000)),name:'',created:Date.now(),xp:0,lv:1,p:0,w:0,cs:0,bs:0,coins:0,av:0,fr:0,st:0,mn:0};
+  var DEF='/assets/game/avatar-default.jpg',SK='carrom_profile_v2',S={id:String(100000000+Math.floor(Math.random()*900000000)),name:'',created:Date.now(),xp:0,lv:1,p:0,w:0,cs:0,bs:0,coins:0,av:0,fr:0,st:0,mn:0,tr:1};
   try{var o=JSON.parse(localStorage.getItem(SK)||'null');if(o)for(var k in o)S[k]=o[k];}catch(e){}
+  if(S.tr===undefined||S.tr===null)S.tr=1;
   function save(){try{localStorage.setItem(SK,JSON.stringify(S));}catch(e){}}
   function uri(s){return 'data:image/svg+xml;utf8,'+encodeURIComponent(s);}
   function hd(a,b){return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+a+'"/><stop offset="1" stop-color="'+b+'"/></linearGradient></defs><rect width="100" height="100" fill="url(#b)"/>';}
@@ -255,6 +256,7 @@
   eq_st:['Strikers','স্ট্রাইকার','स्ट्राइकर','المضارب'], eq_pw:['Powers','পাওয়ার','पावर','القدرات'], eq_pk:['Pucks','গুটি','गोटी','الأقراص'], eq_tr:['Trails','ট্রেইল','ट्रेल','الآثار'], eq_po:['Pockets','পকেট','पॉकेट','الجيوب'],
   eq_sort:['Sort Strikers by Rarity','দুর্লভতা অনুযায়ী স্ট্রাইকার','दुर्लभता के अनुसार स्ट्राइकर','ترتيب المضارب حسب الندرة'],
   eq_sortpk:['Sort Pucks by Rarity','দুর্লভতা অনুযায়ী গুটি','दुर्लभता के अनुसार गोटी','ترتيب الأقراص حسب الندرة'],
+  eq_sorttr:['Select Striker Trail','স্ট্রাইকার ট্রেইল বেছে নিন','स्ट्राइकर ट्रेल चुनें','اختر أثر المضرب'],
   eq_find:['Find it in chests!','চেস্টে খুঁজুন!','चेस्ट में पाएँ!','ابحث في الصناديق!'],
   eq_locked:['Locked! Open boxes later to unlock it','লক করা আছে! পরে বক্স খুলে আনলক হবে','लॉक है! बाद में बॉक्स खोलकर अनलॉक होगा','مقفل! يُفتح لاحقًا من الصناديق'],
   eq_pwlock:['Preview only. This power is locked','শুধু দেখার জন্য। এই পাওয়ার লক করা','सिर्फ़ झलक। यह पावर लॉक है','للمعاينة فقط. هذه القدرة مقفلة'],
@@ -263,7 +265,14 @@
   eq_prev:['Unlock previous power','আগের পাওয়ার আনলক করুন','पिछली पावर अनलॉक करें','افتح القدرة السابقة'],
   eq_using:['USING','ব্যবহৃত','जारी','مستخدم'],
   eq_events:['Events +','ইভেন্ট +','इवेंट्स +','الأحداث +'], eq_flash:['Flashback +','ফ্ল্যাশব্যাক +','फ्लैशबैक +','استرجاع +'],
-  r_standard:['STANDARD','সাধারণ','साधारण','عادي'], r_rare:['RARE','দুর্লভ','दुर्लभ','نادر'], r_mythic:['MYTHIC','মিথিক','मिथिक','أسطوري خارق'], r_legendary:['LEGENDARY','কিংবদন্তি','लेजेंडरी','أسطوري'],
+  r_standard:['STANDARD','সাধারণ','साधारण','عادي'], r_rare:['RARE','দুর্লভ','दुर्लभ','نادر'], r_epic:['EPIC','এপিক','एपिक','ملحمي'], r_mythic:['MYTHIC','মিথিক','मिथिक','أسطوري خارق'], r_legendary:['LEGENDARY','কিংবদন্তি','लेजेंडरी','أسطوري'],
+  tr_none:['No Trail','কোনো ট্রেইল নেই','कोई ट्रेल नहीं','بلا أثر'],
+  tr_frost:['Frost Comet','ফ্রস্ট কমেট','फ़्रॉस्ट कॉमेट','مذنّب الصقيع'],
+  tr_solar:['Solar Flare','সোলার ফ্লেয়ার','सोलर फ्लेयर','توهّج شمسي'],
+  tr_nebula:['Nebula Arc','নেবুলা আর্ক','नेबुला आर्क','قوس السديم'],
+  tr_emerald:['Emerald Bolt','এমারেল্ড বোল্ট','एमराल्ड बोल्ट','صاعقة الزمرد'],
+  tr_gold:['Royal Gold','রয়্যাল গোল্ড','रॉयल गोल्ड','الذهب الملكي'],
+  tr_crimson:['Crimson Flame','ক্রিমসন ফ্লেম','क्रिमसन फ़्लेम','لهب قرمزي'],
   s_force:['Force','শক্তি','ताक़त','القوة'], s_aim:['Aim','নিশানা','निशाना','التصويب'], s_time:['Time','সময়','समय','الوقت'],
   n_Blaze:['Blaze','ব্লেজ','ब्लेज़','بليز'], n_Comet:['Comet','কমেট','कॉमेट','المذنّب'], n_Thunder:['Thunder','থান্ডার','थंडर','الرعد'], n_Phoenix:['Phoenix','ফিনিক্স','फ़ीनिक्स','العنقاء'],
   n_Sagar:['Sagar','সাগর','सागर','ساغر'], n_Shila:['Shila','শিলা','शिला','شيلا'], n_Bokul:['Bokul','বকুল','बकुल','بوكول'], n_Mayur:['Mayur','ময়ূর','मयूर','مايور'], n_Dhruva:['Dhruva','ধ্রুব','ध्रुव','دروفا'], n_Vortex:['Vortex','ভর্টেক্স','वोर्टेक्स','الدوامة'], n_Rangdhanu:['Rangdhanu','রংধনু','इंद्रधनुष','قوس قزح'],
@@ -293,6 +302,35 @@
         '<circle cx="50" cy="50" r="48" fill="url(#'+g+')" stroke="#000" stroke-width="3"/><circle cx="50" cy="50" r="39" fill="none" stroke="'+c[3]+'" stroke-width="3" opacity=".9"/>'+
         '<g transform="translate(50 50) scale(1.5) translate(-50 -50)">'+emb(c[4],50,50,c[5])+'</g><ellipse cx="36" cy="26" rx="17" ry="8" fill="#fff" opacity=".28"/></svg>';
       return 'data:image/svg+xml;utf8,'+encodeURIComponent(v);}};
+  var TR=[
+    {id:'none',key:'tr_none',rar:'standard',core:'#ffffff',inner:'#c8d4e8',mid:'#6a7890',outer:'#3a4458',fade:'rgba(80,90,120,0)',stars:['#c8d4e8'],orbs:['#9aa8c0'],type:'none'},
+    {id:'frost',key:'tr_frost',rar:'mythic',core:'#ffffff',inner:'#b6f5ff',mid:'#28a8ff',outer:'#1c54eb',fade:'rgba(130,96,255,0)',stars:['#ffffff','#aaf0ff','#ffe8a8'],orbs:['#b8f4ff','#4bb8ff','#9882ff'],type:'frost'},
+    {id:'solar',key:'tr_solar',rar:'legendary',core:'#ffffff',inner:'#fff2a6',mid:'#ff9d1a',outer:'#e63e00',fade:'rgba(180,30,120,0)',stars:['#ffffff','#ffe47a','#ffb85c'],orbs:['#fff0a0','#ff8c1a','#ff4a1a'],type:'simha'},
+    {id:'nebula',key:'tr_nebula',rar:'mythic',core:'#ffffff',inner:'#f5c4ff',mid:'#c44aff',outer:'#5a1be0',fade:'rgba(70,180,255,0)',stars:['#ffffff','#f0b4ff','#9ae8ff'],orbs:['#f5b8ff','#b04bff','#5ac8ff'],type:'spades'},
+    {id:'emerald',key:'tr_emerald',rar:'epic',core:'#ffffff',inner:'#b8ffd8',mid:'#22e078',outer:'#0a8a52',fade:'rgba(20,180,200,0)',stars:['#ffffff','#aaffcc','#ffe89e'],orbs:['#b8ffda','#22e080','#38d8ff'],type:'vine'},
+    {id:'gold',key:'tr_gold',rar:'legendary',core:'#ffffff',inner:'#fff7bf',mid:'#ffd22e',outer:'#d47a00',fade:'rgba(255,190,60,0)',stars:['#ffffff','#fff2a0','#ffd040'],orbs:['#fff8c4','#ffd238','#ff9d28'],type:'gold'},
+    {id:'crimson',key:'tr_crimson',rar:'epic',core:'#ffffff',inner:'#ffd0d8',mid:'#ff3b5c',outer:'#a8062a',fade:'rgba(170,20,110,0)',stars:['#ffffff','#ffb8c4','#ffe4a0'],orbs:['#ffd0d8','#ff4766','#ff884d'],type:'dahak'}
+  ];
+  function trSVG(i){
+    var t=TR[i]||TR[0],gid='trg'+i;
+    if(!i){
+      return '<svg viewBox="0 0 120 120" aria-hidden="true"><rect x="4" y="4" width="112" height="112" rx="14" fill="#130526" stroke="#ffffff22" stroke-width="2"/><circle cx="60" cy="60" r="24" fill="none" stroke="#9aa8c4" stroke-width="5" stroke-dasharray="10 7"/><path d="M42 78L78 42" stroke="#9aa8c4" stroke-width="5" stroke-linecap="round"/></svg>';
+    }
+    function star(x,y,s,c,cl){return '<path class="'+(cl||'')+'" transform="translate('+x+' '+y+') scale('+s+')" d="M0-10L2.5-2.5L10 0L2.5 2.5L0 10L-2.5 2.5L-10 0L-2.5-2.5Z" fill="'+c+'"/>';}
+    return '<svg viewBox="0 0 120 120" aria-hidden="true"><defs>'+
+      '<linearGradient id="'+gid+'a" x1="18" y1="96" x2="88" y2="28" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="'+t.outer+'" stop-opacity="0"/><stop offset=".45" stop-color="'+t.outer+'" stop-opacity=".75"/><stop offset=".85" stop-color="'+t.mid+'" stop-opacity=".95"/><stop offset="1" stop-color="'+t.inner+'"/></linearGradient>'+
+      '<linearGradient id="'+gid+'b" x1="22" y1="92" x2="86" y2="30" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="'+t.mid+'" stop-opacity="0"/><stop offset=".55" stop-color="'+t.inner+'" stop-opacity=".95"/><stop offset="1" stop-color="'+t.core+'"/></linearGradient>'+
+      '<radialGradient id="'+gid+'h" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="'+t.core+'"/><stop offset=".55" stop-color="'+t.inner+'" stop-opacity=".7"/><stop offset="1" stop-color="'+t.mid+'" stop-opacity="0"/></radialGradient>'+
+      '</defs><rect x="4" y="4" width="112" height="112" rx="14" fill="#0d0824" stroke="#ffffff24" stroke-width="2"/>'+
+      '<path d="M18 96Q44 78 66 56L89 35L79 23Q52 46 32 72Z" fill="url(#'+gid+'a)" opacity=".9"/>'+
+      '<path d="M24 90Q48 72 72 47L85 33L79 27Q55 51 35 74Z" fill="url(#'+gid+'b)"/>'+
+      '<circle cx="83" cy="31" r="22" fill="url(#'+gid+'h)" opacity=".85"/>'+
+      '<circle cx="83" cy="31" r="11" fill="'+t.inner+'" stroke="#fff" stroke-width="2"/>'+
+      '<circle cx="83" cy="31" r="5" fill="'+t.core+'"/>'+
+      star(30,62,.85,t.stars[0],'tr-twinkle')+star(52,86,.72,t.stars[1]||t.stars[0],'tr-twinkle')+star(64,34,.9,t.stars[2]||t.stars[0],'tr-twinkle')+star(94,58,.65,t.stars[0])+
+      '<circle cx="42" cy="48" r="2.6" fill="'+t.orbs[0]+'" opacity=".9"/><circle cx="72" cy="74" r="2.4" fill="'+t.orbs[1]+'" opacity=".85"/><circle cx="24" cy="80" r="2" fill="'+t.orbs[2]+'" opacity=".8"/></svg>';
+  }
+  window.GameTrails={list:TR,svg:trSVG,get:function(i){return TR[i]||TR[1];}};
   var page=document.createElement('div');page.id='profilePage';page.setAttribute('aria-hidden','true');
   page.innerHTML='<div class="pf-root"><div class="pf-hdr"><div class="pf-t" data-i="pf_t"></div></div><div class="pf-pc"><div class="pf-av" id="pfAv"><img id="pfAvI" alt=""></div><div class="pf-hr"><div class="pf-fl"><i></i></div><div class="pf-nm" id="pfNm"><span class="pf-name" id="pfName"></span><input class="pf-nin" id="pfNin" maxlength="16" autocomplete="off" spellcheck="false"><div class="pf-idr" id="pfIdr"><span data-i="pf_id"></span> <span class="y" id="pfId"></span></div></div><button class="pf-pen" id="pfPen" type="button"><svg viewBox="0 0 24 24"><path d="M3 21l1.2-5.2L16 4l4 4L8.2 19.8z" fill="#fff"/></svg></button><div class="pf-rk"><span data-i="pf_rank"></span> <span class="y" id="pfRk"></span></div><div class="pf-bar"><div class="pf-fill" id="pfFill"></div></div><div class="pf-star"><i></i><b id="pfLv">1</b></div><div class="pf-xp y" id="pfXp"></div></div></div><div class="pf-tabs"><button class="pf-tab on" data-m="info" type="button" data-i="pf_info"></button><button class="pf-tab" data-m="avatars" type="button" data-i="pf_avs"></button><button class="pf-tab" data-m="frames" type="button" data-i="pf_frs"></button></div><div class="pf-sc"><div class="pf-bd"><div class="pf-pn on" id="pfInfo"><div class="pf-cd pf-club"><svg viewBox="0 0 80 90" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="8 6" stroke-linejoin="round"><path d="M40 6l30 17v38L40 78 10 61V23z"/></svg><span data-i="pf_club"></span></div><div class="pf-two"><div class="pf-cd pf-sk pf-a"><b data-i="n_Blaze"></b><small data-i="r_standard"></small><button class="pe" data-m="striker" type="button"><svg viewBox="0 0 24 24"><path d="M3 21l1.2-5.2L16 4l4 4L8.2 19.8z" fill="#cfe0ff"/></svg></button><div class="pf-sw" id="pfSw"></div><div class="pf-rows"><div><span data-i="s_force"></span><i class="pf-seg" data-b="1"></i></div><div><span data-i="s_aim"></span><i class="pf-seg" data-b="1"></i></div><div><span data-i="s_time"></span><i class="pf-seg" data-b="1"></i></div></div></div><div class="pf-cd pf-sk pf-b"><b id="pfPkN"></b><small id="pfPkR"></small><button class="pe" data-m="men" type="button"><svg viewBox="0 0 24 24"><path d="M3 21l1.2-5.2L16 4l4 4L8.2 19.8z" fill="#cfe0ff"/></svg></button><div class="pf-mn" id="pfMn"></div></div></div><div class="pf-cd pf-win"><span data-i="pf_winnings"></span><span class="y" id="pfWin">0</span><img src="/assets/game/pf-win-icon.png" alt=""></div><div><div class="pf-cd pf-stats"><div><span data-i="pf_won"></span> <span class="y" id="pfGw"></span></div><div><span data-i="pf_rate"></span> <span class="y" id="pfWr"></span></div><div><span data-i="pf_cs"></span> <span class="y" id="pfCs"></span></div><div><span data-i="pf_bs"></span> <span class="y" id="pfBs"></span></div><div><span data-i="pf_wr"></span> <span class="y">-</span></div><div><span data-i="pf_cr"></span> <span class="y">-</span></div></div><div class="pf-cd pf-cal"><svg viewBox="0 0 32 32" fill="none" stroke="#dfe8ff" stroke-width="2" stroke-linecap="round"><rect x="3" y="6" width="26" height="22" rx="3"/><path d="M3 12h26M10 3v6M22 3v6M9 17h3M15 17h3M21 17h3M9 22h3M15 22h3"/></svg><span><span data-i="pf_created"></span> <span class="y" id="pfDt"></span></span></div></div></div><div class="pf-pn" id="pfSel"><div class="pf-ttl" id="pfTtl"></div><div class="pf-cd"><div class="pf-grid" id="pfGr"></div></div></div></div></div><div class="pf-ftr"><button class="pf-bk" id="pfBk" type="button" aria-label="Back"><svg viewBox="0 0 24 24" fill="#fff" stroke="#063a0c" stroke-width="1.2" stroke-linejoin="round"><path d="M2 12l9-8v5h11v6H11v5z"/></svg></button></div></div>';document.body.appendChild(page);
   var gr=$('pfGr'),mode='info',MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -304,6 +342,7 @@
   /* equipped power / puck; anything still locked counts as the default */
   function eqPower(){var i=S.pw|0;return i>0&&window.GamePower&&GamePower.names[i]&&has('power:'+GamePower.names[i])?i:0;}   /* equipped power (index) - only if it is unlocked; it works with EVERY striker */
   function eqPuck(){var i=S.mn|0;return i&&has('puck:'+GamePucks.names[i])?i:0;}
+  function eqTrail(){var i=S.tr;if(i===undefined||i===null)return 1;i=i|0;return (window.GameTrails&&GameTrails.list[i])?i:1;}
   function eqStriker(){var n=S.stx;return n&&n!=='Blaze'&&has(n)?n:'Blaze';}   /* equipped striker = S.stx (the 'Use' button of the striker window; saved in the profile; a locked one counts as Blaze) */
   function render(){
     var l=lvl(),n=need(l),d=new Date(S.created);
@@ -325,19 +364,26 @@
   }
   function items(n,cur,fill,key,list){
     gr.innerHTML='';for(var j=0;j<n;j++){var i=list?list[j]:j;var b=document.createElement('button');b.type='button';b.className='pf-it'+(i===cur?' sel':'');b.setAttribute('data-i',i);b.innerHTML=fill(i);gr.appendChild(b);}
-    gr.onclick=function(e){var b=e.target.closest('.pf-it');if(!b)return;S[key]=+b.getAttribute('data-i');save();render();show(mode);};
+    gr.onclick=function(e){var b=e.target.closest('.pf-it');if(!b)return;S[key]=+b.getAttribute('data-i');save();render();show(mode);document.dispatchEvent(new Event('profileuserchange'));};
   }
   function box(i,a){return '<div class="pf-bx pf-frame-'+(i+1)+'" style="--c:'+FR[i]+'">'+(a?'<img src="'+a+'" alt="">':'<span class="pf-frame-empty"></span>')+'</div>';}
 
-  function setGooglePhoto(url){
+  function setGooglePhoto(url,selectAvatar){
     if(!url)return;
     window.GameGooglePhoto=url;
     try{localStorage.setItem('cf_google_photo',url);}catch(_){}
     AV=getAV();
-    S.av=0;
+    if(selectAvatar){S.av=0;}
     save();
+    if(S.av===0||selectAvatar){
+      var curAv=AV[S.av]||AV[0]||'';
+      if(curAv&&$('hAvImg'))$('hAvImg').src=curAv;
+      if(curAv&&$('pfAvI'))$('pfAvI').src=curAv;
+      if(curAv&&window.GameHome&&GameHome.setAvatar)GameHome.setAvatar(curAv);
+    }
     render();
     if(mode==='avatars')show('avatars');
+    if(selectAvatar){document.dispatchEvent(new Event('profileuserchange'));}
   }
 
   var tmPhoto=0;
@@ -354,7 +400,7 @@
     if(immediate){
       var cleanImm=immediate.split('?t=')[0].split('&t=')[0];
       var fastBust=cleanImm+(cleanImm.indexOf('?')>=0?'&':'?')+'t='+Date.now();
-      setGooglePhoto(fastBust);
+      setGooglePhoto(fastBust,true);
     }
 
     var isDone=false;
@@ -368,7 +414,7 @@
       if(target){
         var clean=target.split('?t=')[0].split('&t=')[0];
         var fresh=clean+(clean.indexOf('?')>=0?'&':'?')+'t='+Date.now();
-        setGooglePhoto(fresh);
+        setGooglePhoto(fresh,true);
         toastPhoto('g_photo_ok');
       }else if(!window.authState||!window.authState.signedIn){
         toastPhoto('g_photo_signin');
@@ -411,7 +457,7 @@
   }
   function edit(on,cancel){var r=$('pfNm'),i=$('pfNin');
     if(on){i.value=nm();r.classList.add('ed');i.focus();i.select();}
-    else if(r.classList.contains('ed')){r.classList.remove('ed');if(!cancel){var v=i.value.replace(/\s+/g,' ').trim().slice(0,16);S.name=(v&&v!=='Guest_'+S.id)?v:'';save();render();}}}
+    else if(r.classList.contains('ed')){r.classList.remove('ed');if(!cancel){var v=i.value.replace(/\s+/g,' ').trim().slice(0,16);S.name=(v&&v!=='Guest_'+S.id)?v:'';save();render();document.dispatchEvent(new Event('profileuserchange'));}}}
   function open(){render();show('info');page.classList.add('on');page.setAttribute('aria-hidden','false');}
   function close(){edit(false,true);page.classList.remove('on');page.setAttribute('aria-hidden','true');}
   $('hAvatar').onclick=open;$('pfBk').onclick=close;
@@ -428,7 +474,7 @@
       nin.value=nm().slice(0,10);nmCount();setTimeout(function(){nin.focus();nin.select();},60);}else nin.blur();}
   function nmSave(){var l=NL(),v=nin.value.replace(/\s+/g,' ').trim().slice(0,10),e=np.querySelector('#nmE');
     if(!v){e.textContent=l.err;e.classList.add('bad');nin.focus();return;}
-    S.name=(v!=='Guest_'+S.id)?v:'';save();render();nmOpen(false);}
+    S.name=(v!=='Guest_'+S.id)?v:'';save();render();document.dispatchEvent(new Event('profileuserchange'));nmOpen(false);}
   nin.addEventListener('input',nmCount);
   nin.addEventListener('keydown',function(e){if(e.key==='Enter')nmSave();else if(e.key==='Escape')nmOpen(false);});
   np.querySelector('#nmS').onclick=nmSave;np.querySelector('.nm-x').onclick=function(){nmOpen(false);};
@@ -446,11 +492,12 @@
   function addXP(n){var l=lvl(),up=false;S.xp=Math.max(0,S.xp+(+n||0));while(l<200&&S.xp>=need(l)){S.xp-=need(l);l++;up=true;}if(l>=200)S.xp=Math.min(S.xp,need(200));if(up&&window.GameHome&&GameHome.setLevel)GameHome.setLevel(l);S.lv=l;save();render();}
   function recordGame(won,w){S.p++;if(won){S.w++;S.cs++;if(S.cs>S.bs)S.bs=S.cs;S.coins+=(+w||0);}else S.cs=0;save();render();}
   save();render();
-  window.GameProfile={open:open,close:close,addXP:addXP,recordGame:recordGame,has:has,power:eqPower,puck:eqPuck,striker:eqStriker,setStriker:function(n){S.stx=n;save();render();},
-    setPower:function(i){S.pw=i|0;save();render();},setPuck:function(i){S.mn=i;save();render();},
-    unlock:function(n){S.unl=S.unl||[];if(!has(n))S.unl.push(n);save();render();},
+  window.GameProfile={open:open,close:close,addXP:addXP,recordGame:recordGame,has:has,power:eqPower,puck:eqPuck,trail:eqTrail,striker:eqStriker,setStriker:function(n){S.stx=n;save();render();document.dispatchEvent(new Event('profileuserchange'));},
+    setPower:function(i){S.pw=i|0;save();render();document.dispatchEvent(new Event('profileuserchange'));},setPuck:function(i){S.mn=i;save();render();document.dispatchEvent(new Event('profileuserchange'));},
+    setTrail:function(i){S.tr=Math.max(0,Math.min((window.GameTrails?GameTrails.list.length-1:6),i|0));save();render();document.dispatchEvent(new Event('profileuserchange'));},
+    unlock:function(n){S.unl=S.unl||[];if(!has(n))S.unl.push(n);save();render();document.dispatchEvent(new Event('profileuserchange'));},
     avatars:getAV,frames:FR,get:function(){return S;},
-    load:function(o){for(var k in S)delete S[k];for(var k2 in o)S[k2]=o[k2];save();render();},
+    load:function(o){for(var k in S)delete S[k];for(var k2 in o)S[k2]=o[k2];if(S.tr===undefined||S.tr===null)S.tr=1;save();render();},
     setGooglePhoto:setGooglePhoto,refreshGooglePhoto:refreshGooglePhoto};
 })();
 
@@ -519,7 +566,7 @@
 
   // ---------- creating a brand-new guest ----------
   function newId(used){var id;do{id=String(100000000+Math.floor(Math.random()*900000000));}while(used[id]);return id;}
-  function defaultProfile(id){return {id:id,name:'',created:Date.now(),xp:0,lv:1,p:0,w:0,cs:0,bs:0,coins:0,av:0,fr:0,st:0,mn:0};}
+  function defaultProfile(id){return {id:id,name:'',created:Date.now(),xp:0,lv:1,p:0,w:0,cs:0,bs:0,coins:0,av:0,fr:0,st:0,mn:0,tr:1};}
   // Same phone + same data = same guest. A new guest is made only the very first time,
   // or after the phone's game data / storage was cleared (then the old guest is gone for good).
   function findGuest(){
@@ -547,6 +594,7 @@
   // put the account's data into the game screens
   function apply(a){
     cur=a;
+    if(window.GameGooglePhoto&&(!a.profile||(a.profile.av|0)===0)&&a.wallet){a.wallet.avatar=window.GameGooglePhoto;}
     if(window.GameHome&&GameHome.load)GameHome.load(a.wallet);
     if(window.GameProfile&&GameProfile.load)GameProfile.load(a.profile);
     flush();
@@ -580,23 +628,37 @@
     document.body.appendChild(pop);
   }
 
+  var pendingAccOverride=null;
+  function syncExternal(accObj){
+    if(!accObj)return;
+    pendingAccOverride=accObj;
+    cur=accObj;
+    try{
+      put('accounts',accObj);
+      put('meta',{key:'lastAccount',id:accObj.id});
+      put('meta',{key:'session',id:accObj.id,open:true});
+    }catch(_){}
+  }
+
   function enter(type,opts){
     opts=opts||{};
+    if(opts.acc&&opts.acc.type==='google'){pendingAccOverride=opts.acc;}
     if(busy)return Promise.resolve();busy=true;
     show();setMsg('cn_connect');
     var acc=null,fresh=false;
     try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){} // ask the phone not to auto-delete our data
-    return wait(opts.auto?500:900)
-      .then(function(){return opts.acc||findGuest();})
+    return wait(opts.auto?0:60)
+      .then(function(){return pendingAccOverride||opts.acc||findGuest();})
       .then(function(a){
-        if(a){acc=a;setMsg('cn_load');return wait(800);}
+        if(pendingAccOverride)a=pendingAccOverride;
+        if(a){acc=a;setMsg('cn_load');return wait(0);}
         fresh=true;setMsg('cn_create');
-        return createGuest().then(function(n){acc=n;return wait(800);}).then(function(){setMsg('cn_db');return wait(700);});})
-      .then(function(){acc.lastLogin=Date.now();return put('meta',{key:'lastAccount',id:acc.id}).then(function(){return put('meta',{key:'session',id:acc.id,open:true});});})
-      .then(function(){setMsg('cn_open');apply(acc);return wait(800);})
+        return createGuest().then(function(n){acc=n;return wait(0);}).then(function(){setMsg('cn_db');return wait(0);});})
+      .then(function(){if(pendingAccOverride){acc=pendingAccOverride;fresh=false;}acc.lastLogin=Date.now();return put('meta',{key:'lastAccount',id:acc.id}).then(function(){return put('meta',{key:'session',id:acc.id,open:true});});})
+      .then(function(){setMsg('cn_open');if(pendingAccOverride)acc=pendingAccOverride;apply(acc);return wait(0);})
       .then(function(){
         document.body.classList.add('show-home');$('home').setAttribute('aria-hidden','false');
-        return wait(350);})
+        return wait(opts.auto?0:60);})
       .then(function(){hide();busy=false;if(fresh)showWelcomeBonus(acc);})
       .catch(function(){hide();busy=false;});
   }
@@ -622,16 +684,16 @@
     }).then(function(a){
       if(!a)return false;
       document.body.classList.add('auto-in');
-      return enter(a.type,{acc:a,auto:true}).then(function(){return true;});
+      return enter(a.type,{acc:pendingAccOverride||a,auto:true}).then(function(){return true;});
     }).catch(function(){return false;});
   }
   // sign out: next start shows the login page (the data stays on the phone)
-  function logout(){return flush().then(function(){var id=cur&&cur.id;cur=null;return put('meta',{key:'session',id:id,open:false});});}
+  function logout(){pendingAccOverride=null;return flush().then(function(){var id=cur&&cur.id;cur=null;return put('meta',{key:'session',id:id,open:false});});}
 
   /* delete the signed-in guest for ever: its record, the "last account" / "session" marks and every phone-storage key that carries its id */
   function remove(){
     var id=cur&&cur.id;if(!id)return Promise.resolve(false);
-    clearTimeout(timer);timer=null;cur=null;
+    clearTimeout(timer);timer=null;cur=null;pendingAccOverride=null;
     try{var ks=[],i,k;for(i=0;i<localStorage.length;i++){k=localStorage.key(i);if(k&&k.indexOf(id)>-1)ks.push(k);}ks.forEach(function(x){try{localStorage.removeItem(x);}catch(e){}});}catch(e){}
     return tx('accounts','readwrite',function(s){return s.delete(id);})
       .then(function(){return tx('meta','readwrite',function(s){return s.delete('lastAccount');});})
@@ -639,7 +701,7 @@
       .then(function(){return true;});
   }
   window.GameAccounts={
-    enter:enter,tryAuto:tryAuto,logout:logout,remove:remove,
+    enter:enter,tryAuto:tryAuto,logout:logout,remove:remove,syncExternal:syncExternal,
     current:function(){return cur;},
     list:function(){return all('accounts').then(function(l){return l||[];});},
     // call after every finished match, e.g. GameAccounts.logMatch({mode:'carrom',won:true,score:12})
@@ -664,7 +726,9 @@
     disc.style.left=(X0+bars[api.active].v*(X1-X0))*100+'%';
     disc.style.top=Y[api.active]*100+'%';
   }
+  function cutTrail(){if(window.GameTrailFX&&GameTrailFX.cut)GameTrailFX.cut();}
   function use(side){
+    if(api.active!==side)cutTrail();
     api.active=side;for(var k in bars)bars[k].el.classList.toggle('idle',k!==side);place();
   }
   var api=window.GameStrikerBar={onChange:null,active:'bottom',
@@ -672,7 +736,12 @@
     set:function(side,v,force){
       var b=bars[side];if(b.locked&&!force)return;v=Math.max(0,Math.min(1,v));if(v===b.v)return;
       b.v=v;b.el.style.setProperty('--v',v);b.el.setAttribute('aria-valuenow',Math.round(v*100));
-      if(side===api.active)place();
+      if(side===api.active){
+        place();
+        if(!api.busy&&!b.locked&&window.GameTrailFX&&GameTrailFX.moveSlide){
+          GameTrailFX.moveSlide(X0+v*(X1-X0),Y[side],side,!!force);
+        }
+      }
       if(api.onChange)api.onChange(side,v);
     }};
   Array.prototype.forEach.call(match.querySelectorAll('.sbar'),function(el){
@@ -701,9 +770,9 @@
   }
   api.lockedSide=null;
   api.hit=function(side){side=side||api.active;var opp=side==='top'?'bottom':'top';lock(side,false);lock(opp,true);api.lockedSide=opp;use(side);};
-  api.turn=function(side){lock('top',false);lock('bottom',false);api.lockedSide=null;use(side||api.active);};
-  api.foul=function(side){if(document.body.classList.contains('tut-on')){api.turn(side||api.active);return;}api.hit((side||api.active)==='top'?'bottom':'top');};   /* foul: opponent's turn, my bar goes dark and my striker sits in the middle */
-  api.release=function(){api.turn('bottom');api.set('top',.5);api.set('bottom',.5);};
+  api.turn=function(side){cutTrail();lock('top',false);lock('bottom',false);api.lockedSide=null;use(side||api.active);};
+  api.foul=function(side){cutTrail();if(document.body.classList.contains('tut-on')){api.turn(side||api.active);return;}api.hit((side||api.active)==='top'?'bottom':'top');};   /* foul: opponent's turn, my bar goes dark and my striker sits in the middle */
+  api.release=function(){cutTrail();api.turn('bottom');api.set('top',.5);api.set('bottom',.5);};
   /* power effect on the board striker: the equipped power is drawn round WHATEVER striker is in use (the ring is a child of the one board striker,
      so it always has that striker's centre, size and position). Its visibility (only while the striker is in the hand) is handled by power-state-js. */
   var bp=document.getElementById('bPower'),bpKey=null;
@@ -783,14 +852,19 @@
     return h+'</button>';
   }
 
+  function trailCard(t,i){
+    return '<button type="button" class="eq-card '+t.rar+'" data-tr="'+i+'">'+T(t.key,'b','eq-name')+T('r_'+t.rar,'small','eq-rar')+T('eq_using','span','eq-tag')+
+      '<span class="tr-art">'+GameTrails.svg(i)+'</span></button>';
+  }
+
   var page=document.createElement('div');page.id='equipPage';
-  var TABS=[['eq_st','strikers'],['eq_pw','powers'],['eq_pk','pucks'],['eq_tr'],['eq_po']];
+  var TABS=[['eq_st','strikers'],['eq_pw','powers'],['eq_pk','pucks'],['eq_tr','trails'],['eq_po']];
   var tabs=TABS.map(function(t,i){return '<button type="button" class="eq-tab'+(i?'':' on')+'"'+(t[1]?' data-tab="'+t[1]+'"':' data-eqsoon')+'>'+T(t[0],'span')+'</button>';}).join('');
   page.innerHTML='<div class="eq-col"><div class="eq-power">'+T('eq_pt','b','eq-pt')+T('eq_ps','span','eq-ps')+'<span class="eq-pbar">0/20</span>'+BOLT.replace('<svg ','<svg class="eq-bolt" ')+'<span class="eq-badge" id="eqNextPw"></span></div>'+
     '<div class="eq-tabs">'+tabs+'<button type="button" class="eq-info" data-eqsoon aria-label="Info">i</button></div>'+
     '<div class="eq-preview" hidden><div class="eq-pbox eq-pleft">'+T('n_Blaze','b')+'<span id="eqPvArt"></span></div><div class="eq-pbox eq-pright">'+T('eq_pwinfo','p')+'<div class="eq-bars">'+bars()+'</div></div></div>'+
     '<div class="eq-sort"><span data-i="eq_sort"></span><button type="button" class="eq-filter" data-eqsoon aria-label="Filter"><svg viewBox="0 0 32 32" stroke="#fff" stroke-width="3.5" stroke-linecap="round"><path d="M4 10h24M4 22h24"/><circle cx="20" cy="10" r="4" fill="#fff"/><circle cx="12" cy="22" r="4" fill="#fff"/></svg></button></div>'+
-    '<div class="eq-scroll"><div class="eq-grid" data-grid="strikers">'+CARDS.map(strikerCard).join('')+'</div><div class="eq-grid" data-grid="powers" hidden>'+GamePower.names.map(powerCard).join('')+'</div><div class="eq-grid" data-grid="pucks" hidden>'+GamePucks.names.map(puckCard).join('')+'</div></div></div>';
+    '<div class="eq-scroll"><div class="eq-grid" data-grid="strikers">'+CARDS.map(strikerCard).join('')+'</div><div class="eq-grid" data-grid="powers" hidden>'+GamePower.names.map(powerCard).join('')+'</div><div class="eq-grid" data-grid="pucks" hidden>'+GamePucks.names.map(puckCard).join('')+'</div><div class="eq-grid" data-grid="trails" hidden>'+GameTrails.list.map(trailCard).join('')+'</div></div></div>';
   home.insertBefore(page,nav);
   var title=document.createElement('div');title.className='eq-title';title.setAttribute('data-i','h_equip');
   home.querySelector('.rf-left').appendChild(title);
@@ -808,7 +882,7 @@
   function nextPower(){var n=GamePower.names;for(var i=1;i<n.length;i++){if(!GameProfile.has('power:'+n[i]))return i;}return GameProfile.power()||n.length-1;}
   /* redraw everything that depends on the saved profile */
   function sync(){
-    var pw=GameProfile.power(),pk=GameProfile.puck();
+    var pw=GameProfile.power(),pk=GameProfile.puck(),tr=GameProfile.trail();
     $('eqBlazePw').innerHTML=GamePower.html(pw,'bz');
     var np=nextPower(),nb=$('eqNextPw');nb.innerHTML=GamePower.html(np,'np');
     nb.classList.remove('locked');   /* the "next power" picture always spins, so you can see how it will look around the striker */
@@ -818,6 +892,9 @@
         mark(c,!!i&&!GameProfile.has(g[3]+g[2][i]));
       });
     });
+    [].forEach.call(page.querySelectorAll('[data-tr]'),function(c){
+      var i=+c.getAttribute('data-tr');c.classList.toggle('using',i===tr);c.setAttribute('aria-pressed',i===tr);
+    });
     CARDS.forEach(function(d){if(d[2])mark(page.querySelector('[data-st="'+d[0]+'"]'),!GameProfile.has(d[0]));});
     drawPreview();
   }
@@ -826,7 +903,7 @@
     [].forEach.call(page.querySelectorAll('[data-grid]'),function(g){g.hidden=g.getAttribute('data-grid')!==name;});
     page.querySelector('.eq-preview').hidden=name!=='powers';
     page.querySelector('.eq-sort').hidden=name==='powers';
-    var lab=page.querySelector('.eq-sort span'),k=name==='pucks'?'eq_sortpk':'eq_sort';lab.setAttribute('data-i',k);lab.textContent=I18N.t(k);
+    var lab=page.querySelector('.eq-sort span'),k=name==='pucks'?'eq_sortpk':(name==='trails'?'eq_sorttr':'eq_sort');lab.setAttribute('data-i',k);lab.textContent=I18N.t(k);
     preview=GameProfile.power();drawPreview();
     page.querySelector('.eq-scroll').scrollTop=0;
   }
@@ -840,6 +917,8 @@
       return;}
     var k=e.target.closest('[data-pk]');
     if(k&&!k.classList.contains('locked')){GameProfile.setPuck(+k.getAttribute('data-pk'));return;}
+    var tr=e.target.closest('[data-tr]');
+    if(tr){GameProfile.setTrail(+tr.getAttribute('data-tr'));return;}
     if(e.target.closest('.eq-card.locked')){toast('eq_locked');return;}
     if(e.target.closest('[data-eqsoon],.eq-card:not(.using)'))toast('h_soon');
   });
@@ -847,7 +926,7 @@
   var bHome=nav.querySelector('[data-nav="home"]'),bEq=nav.querySelector('[data-nav="equipment"]');
   function set(on,name){
     home.classList.toggle('eq-mode',on);bEq.classList.toggle('on',on);bHome.classList.toggle('on',!on);
-    if(on)tab(name||'strikers');
+    if(on){sync();tab(name||'strikers');}
   }
   bEq.addEventListener('click',function(){set(true)});
   bHome.addEventListener('click',function(){set(false)});

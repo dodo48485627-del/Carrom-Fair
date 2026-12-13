@@ -43,6 +43,34 @@ service cloud.firestore {
         && s.vibration is bool;
     }
 
+    function isValidBotBrain(b) {
+      return b is map
+        && b.keys().hasAll([
+          'v', 'locked', 'shotsObserved', 'avgPower', 'powerSpread', 'breakPower',
+          'cutPref', 'bankRate', 'pocketRate', 'foulRate', 'aggression',
+          'avgThinkMs', 'avgAimMs', 'updatedAtMs'
+        ])
+        && b.keys().hasOnly([
+          'v', 'locked', 'shotsObserved', 'avgPower', 'powerSpread', 'breakPower',
+          'cutPref', 'bankRate', 'pocketRate', 'foulRate', 'aggression',
+          'avgThinkMs', 'avgAimMs', 'updatedAtMs'
+        ])
+        && b.v is int && b.v >= 1 && b.v <= 100
+        && b.locked is bool
+        && b.shotsObserved is int && b.shotsObserved >= 0 && b.shotsObserved <= 25
+        && b.avgPower is int && b.avgPower >= 150 && b.avgPower <= 980
+        && b.powerSpread is int && b.powerSpread >= 30 && b.powerSpread <= 350
+        && b.breakPower is int && b.breakPower >= 500 && b.breakPower <= 980
+        && b.cutPref is int && b.cutPref >= 0 && b.cutPref <= 1000
+        && b.bankRate is int && b.bankRate >= 0 && b.bankRate <= 1000
+        && b.pocketRate is int && b.pocketRate >= 200 && b.pocketRate <= 900
+        && b.foulRate is int && b.foulRate >= 0 && b.foulRate <= 300
+        && b.aggression is int && b.aggression >= 100 && b.aggression <= 900
+        && b.avgThinkMs is int && b.avgThinkMs >= 400 && b.avgThinkMs <= 8000
+        && b.avgAimMs is int && b.avgAimMs >= 350 && b.avgAimMs <= 5000
+        && b.updatedAtMs is int && b.updatedAtMs >= 0;
+    }
+
     function isValidUserProfile(data, userId) {
       return data.keys().hasAll([
           'uid', 'displayName', 'avatarId', 'frameId', 'coins', 'gems', 'xp', 'level',
@@ -54,14 +82,14 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'uid', 'email', 'photoURL', 'displayName', 'avatarId', 'frameId', 'coins', 'gems', 'xp', 'level',
           'matchesPlayed', 'wins', 'winStreak', 'bestStreak', 'coinsEarned', 'tokens',
-          'lang', 'equippedStriker', 'powerIndex', 'puckIndex', 'unlockedStrikers',
-          'strikerLevels', 'pieceCounts', 'boxes', 'recentMatches', 'settings',
+          'lang', 'equippedStriker', 'powerIndex', 'puckIndex', 'trailIndex', 'unlockedStrikers',
+          'strikerLevels', 'pieceCounts', 'boxes', 'recentMatches', 'settings', 'botBrain',
           'createdAt', 'updatedAt'
         ])
         && isValidId(data.uid)
         && data.uid == userId
         && data.uid == request.auth.uid
-        && (!('email' in data) || (data.email is string && data.email.size() <= 320))
+        && (!('email' in data) || data.email == null || (data.email is string && data.email.size() <= 320))
         && (!('photoURL' in data) || isValidPhotoUrl(data.photoURL))
         && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 48
         && isValidId(data.avatarId) && data.avatarId.size() <= 32
@@ -80,6 +108,7 @@ service cloud.firestore {
         && data.equippedStriker is string && data.equippedStriker.size() >= 1 && data.equippedStriker.size() <= 64
         && data.powerIndex is int && data.powerIndex >= 0 && data.powerIndex <= 100
         && data.puckIndex is int && data.puckIndex >= 0 && data.puckIndex <= 100
+        && (!('trailIndex' in data) || (data.trailIndex is int && data.trailIndex >= 0 && data.trailIndex <= 100))
         && data.unlockedStrikers is list && data.unlockedStrikers.size() <= 40
         && (data.unlockedStrikers.size() == 0 || (data.unlockedStrikers[0] is string && data.unlockedStrikers[0].size() <= 64))
         && data.strikerLevels is map && data.strikerLevels.keys().size() <= 40
@@ -89,6 +118,7 @@ service cloud.firestore {
         && data.recentMatches is list && data.recentMatches.size() <= 15
         && (data.recentMatches.size() == 0 || data.recentMatches[0] is map)
         && isValidSettings(data.settings)
+        && (!('botBrain' in data) || isValidBotBrain(data.botBrain))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -162,13 +192,7 @@ service cloud.firestore {
         && isValidUserProfile(incoming(), userId)
         && incoming().uid == existing().uid
         && incoming().createdAt == existing().createdAt
-        && incoming().updatedAt == request.time
-        && incoming().diff(existing()).affectedKeys().hasOnly([
-          'email', 'photoURL', 'displayName', 'avatarId', 'frameId', 'coins', 'gems', 'xp', 'level',
-          'matchesPlayed', 'wins', 'winStreak', 'bestStreak', 'coinsEarned', 'tokens',
-          'lang', 'equippedStriker', 'powerIndex', 'puckIndex', 'unlockedStrikers',
-          'strikerLevels', 'pieceCounts', 'boxes', 'recentMatches', 'settings', 'updatedAt'
-        ]);
+        && incoming().updatedAt == request.time;
       allow delete: if isVerifiedUser() && isValidId(userId) && isOwner(userId);
 
       match /rewardClaims/{rewardId} {

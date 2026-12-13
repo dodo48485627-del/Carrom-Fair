@@ -535,7 +535,7 @@
     return {
       uid: uid,
       displayName: name,
-      photoURL: (authState.user && authState.user.photoURL) || '',
+      photoURL: window.GameGooglePhoto || (authState.user && authState.user.photoURL) || '',
       avatarId: 'av' + avIdx,
       frameId: 'fr' + frIdx,
       coins: Math.max(0, Math.round(Number(wallet.coins) || 0)),
@@ -552,12 +552,14 @@
       equippedStriker: String(prof.stx || 'Blaze').slice(0, 64),
       powerIndex: Math.max(0, Math.round(Number(prof.pw) || 0)),
       puckIndex: Math.max(0, Math.round(Number(prof.mn) || 0)),
+      trailIndex: (prof.tr === undefined || prof.tr === null) ? 1 : Math.max(0, Math.round(Number(prof.tr) || 0)),
       unlockedStrikers: Array.isArray(prof.unl) ? prof.unl.slice(0, 40) : [],
       strikerLevels: prof.stl && typeof prof.stl === 'object' ? prof.stl : {},
       pieceCounts: pieces && typeof pieces === 'object' ? pieces : {},
       boxes: Array.isArray(boxes) ? boxes.slice(0, 5) : [],
       recentMatches: recentMatches,
-      settings: settings
+      settings: settings,
+      botBrain: sanitizeBrain(botBrainState)
     };
   }
 
@@ -600,11 +602,24 @@
     return 100 + Math.max(0, lv - 1) * 50;
   }
 
+  function getProfileAvatars() {
+    if (!window.GameProfile || !GameProfile.avatars) return [];
+    return typeof GameProfile.avatars === 'function' ? GameProfile.avatars() : (Array.isArray(GameProfile.avatars) ? GameProfile.avatars : []);
+  }
+
   function applyCloudStateToGame(user, cloudSave) {
     if (!cloudSave) return;
     lastCloudSaveSnapshot = cloudSave;
     applyingCloudState = true;
     try {
+      if (cloudSave.botBrain) {
+        var mergedCloudBrain = mergeBrains(botBrainState, sanitizeBrain(cloudSave.botBrain));
+        if (mergedCloudBrain) {
+          botBrainState = mergedCloudBrain;
+          saveBrainLocal(botBrainState);
+        }
+      }
+
       var deltas = sumPendingOfflineDeltas();
       var baseCoins = Number(cloudSave.coins != null ? cloudSave.coins : 5000);
       var baseGems = Number(cloudSave.gems != null ? cloudSave.gems : 20);
@@ -617,9 +632,16 @@
         dispLv += 1;
       }
 
+      var cloudPhoto = (cloudSave.photoURL && /^https:\/\//i.test(cloudSave.photoURL)) ? cloudSave.photoURL : ((user && user.photoURL) || '');
+      if (cloudPhoto) {
+        window.GameGooglePhoto = cloudPhoto;
+        try { localStorage.setItem('cf_google_photo', cloudPhoto); } catch (_) {}
+      }
+
       var avIdx = Number(String(cloudSave.avatarId || 'av0').replace(/\D/g, '')) || 0;
       var frIdx = Number(String(cloudSave.frameId || 'fr0').replace(/\D/g, '')) || 0;
-      var avSrc = (window.GameProfile && GameProfile.avatars && GameProfile.avatars[avIdx]) || '';
+      var avList = getProfileAvatars();
+      var avSrc = avList[avIdx] || avList[0] || '';
       var wallet = {
         coins: Math.max(0, baseCoins + deltas.coins),
         gems: Math.max(0, baseGems + deltas.gems),
@@ -644,7 +666,8 @@
         unl: Array.isArray(cloudSave.unlockedStrikers) ? cloudSave.unlockedStrikers : [],
         stx: cloudSave.equippedStriker || 'Blaze',
         stl: cloudSave.strikerLevels || {},
-        pw: Number(cloudSave.powerIndex || 0)
+        pw: Number(cloudSave.powerIndex || 0),
+        tr: cloudSave.trailIndex != null ? Number(cloudSave.trailIndex) : 1
       };
 
       try { localStorage.setItem('horizonarena_wallet', JSON.stringify(wallet)); } catch (_) {}
@@ -683,6 +706,10 @@
         tutPending: false
       };
 
+      if (window.GameAccounts && typeof GameAccounts.syncExternal === 'function') {
+        GameAccounts.syncExternal(accObj);
+      }
+
       if (window.GameAccounts && GameAccounts.enter) {
         var loginVisible = document.body.classList.contains('show-login') || !document.body.classList.contains('show-home');
         if (loginVisible) {
@@ -706,6 +733,14 @@
       }
     } finally {
       applyingCloudState = false;
+    }
+
+    if (authState.signedIn && isDeviceOnline()) {
+      var cb = cloudSave.botBrain ? sanitizeBrain(cloudSave.botBrain) : null;
+      var needBrainPush = !cb || (botBrainState.locked && !cb.locked) || botBrainState.shotsObserved > cb.shotsObserved;
+      if (needBrainPush && botBrainState.shotsObserved > 0) {
+        setTimeout(function () { syncToCloud(false); }, 350);
+      }
     }
   }
 
@@ -789,6 +824,8 @@
           authState.signedIn = false;
           authState.user = null;
           lastCloudSaveSnapshot = null;
+          window.GameGooglePhoto = '';
+          try { localStorage.removeItem('cf_google_photo'); } catch (_) {}
           postParent({ type: 'cf:auth_logout' });
           showToast(tt('g_signed_out'));
         }
@@ -807,13 +844,13 @@
     document.addEventListener('profilechange', function () {
       syncToCloud(false);
     });
+    document.addEventListener('profileuserchange', function () {
+      if (window.GameAccounts && GameAccounts.flush) GameAccounts.flush();
+      syncToCloud(true);
+    });
     document.addEventListener('loadingDone', function () {
       if (authState.signedIn && lastCloudSaveSnapshot) {
-        setTimeout(function () {
-          if (authState.signedIn && lastCloudSaveSnapshot) {
-            applyCloudStateToGame(authState.user, lastCloudSaveSnapshot);
-          }
-        }, 320);
+        applyCloudStateToGame(authState.user, lastCloudSaveSnapshot);
       }
     });
     window.addEventListener('online', function () {
@@ -892,7 +929,7 @@
       avWrap.className = 'lb-av';
       var avImg = document.createElement('img');
       var avIdx = Number(String(r.avatarId || 'av0').replace(/\D/g, '')) || 0;
-      var gameAv = (window.GameProfile && GameProfile.avatars && GameProfile.avatars[avIdx]) || '';
+      var gameAv = getProfileAvatars()[avIdx] || '';
       avImg.src = gameAv || ((r.photoURL && /^https:\/\//i.test(r.photoURL)) ? r.photoURL : '');
       avImg.alt = '';
       avWrap.appendChild(avImg);
@@ -956,18 +993,227 @@
   var pendingChoice = { mode: 'carrom', tier: 0, data: null };
 
   /* =====================================================================
-     #3D: 1,000,000-LEVEL HUMAN-LIKE GRANDMASTER AI BOT ENGINE
-     - Exact 1:1 non-mutating shadow physics simulator matching carrom-game.html
-       (NEVER modifies GameStriker.tune or GamePieces.config!)
-     - Async time-sliced planning (~8ms chunks) => ZERO main-thread lag / 100%
-       original silky 60fps striker & coin motion
-     - 6 Pro Shot Families: 19-Piece Breaks, Direct Cuts (all 4 pockets),
-       Striker Cushion Rebounds, Coin Bank Shots, Combos/Plants, & 2-Ply
-       Opponent-Aware Minimax Safety / Cluster-Open Shots
-     - 3D Exact Sweet-Spot Refinement (angle × power × baseline v at H=1/420)
-     - Authentic Human Choreography: variable thinking times by shot difficulty,
-       left/right baseline exploration, real alternative angle aim-previews &
-       cancels ("rethinking"), micro-nudges, and smooth natural aim pull-back
+     HUMAN PLAYSTYLE LEARNING BRAIN (Observed once over 25 shots -> Locked)
+     - Learns real human power, break power, cut affinity, cushion/bank rate,
+       pot consistency, foul tendency, thinking time & aim speed.
+     - Persists across all versions via localStorage + IndexedDB + Firestore.
+     ===================================================================== */
+  var BOT_BRAIN_LS_KEY = 'cf_bot_human_brain_v1';
+  var BOT_BRAIN_IDB_KEY = 'botHumanBrain';
+  var BOT_BRAIN_TARGET = 25;
+  var DEFAULT_BRAIN = {
+    v: 1,
+    locked: false,
+    shotsObserved: 0,
+    avgPower: 580,
+    powerSpread: 145,
+    breakPower: 845,
+    cutPref: 460,
+    bankRate: 115,
+    pocketRate: 640,
+    foulRate: 45,
+    aggression: 500,
+    avgThinkMs: 1450,
+    avgAimMs: 1180,
+    updatedAtMs: 0
+  };
+
+  function clampIntBrain(val, min, max, fallback) {
+    var num = Number(val);
+    if (!isFinite(num)) return fallback;
+    return Math.max(min, Math.min(max, Math.round(num)));
+  }
+
+  function sanitizeBrain(raw) {
+    var src = (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw : {};
+    var shots = clampIntBrain(src.shotsObserved, 0, BOT_BRAIN_TARGET, DEFAULT_BRAIN.shotsObserved);
+    return {
+      v: clampIntBrain(src.v, 1, 100, DEFAULT_BRAIN.v),
+      locked: Boolean(src.locked) || shots >= BOT_BRAIN_TARGET,
+      shotsObserved: shots,
+      avgPower: clampIntBrain(src.avgPower, 150, 980, DEFAULT_BRAIN.avgPower),
+      powerSpread: clampIntBrain(src.powerSpread, 30, 350, DEFAULT_BRAIN.powerSpread),
+      breakPower: clampIntBrain(src.breakPower, 500, 980, DEFAULT_BRAIN.breakPower),
+      cutPref: clampIntBrain(src.cutPref, 0, 1000, DEFAULT_BRAIN.cutPref),
+      bankRate: clampIntBrain(src.bankRate, 0, 1000, DEFAULT_BRAIN.bankRate),
+      pocketRate: clampIntBrain(src.pocketRate, 200, 900, DEFAULT_BRAIN.pocketRate),
+      foulRate: clampIntBrain(src.foulRate, 0, 300, DEFAULT_BRAIN.foulRate),
+      aggression: clampIntBrain(src.aggression, 100, 900, DEFAULT_BRAIN.aggression),
+      avgThinkMs: clampIntBrain(src.avgThinkMs, 400, 8000, DEFAULT_BRAIN.avgThinkMs),
+      avgAimMs: clampIntBrain(src.avgAimMs, 350, 5000, DEFAULT_BRAIN.avgAimMs),
+      updatedAtMs: clampIntBrain(src.updatedAtMs, 0, 9999999999999, 0)
+    };
+  }
+
+  function mergeBrains(a, b) {
+    if (!a) return b ? sanitizeBrain(b) : null;
+    if (!b) return sanitizeBrain(a);
+    var ba = sanitizeBrain(a), bb = sanitizeBrain(b);
+    if (ba.locked && !bb.locked) return ba;
+    if (bb.locked && !ba.locked) return bb;
+    if (ba.locked && bb.locked) return ba.updatedAtMs >= bb.updatedAtMs ? ba : bb;
+    if (ba.shotsObserved !== bb.shotsObserved) {
+      return ba.shotsObserved > bb.shotsObserved ? ba : bb;
+    }
+    return ba.updatedAtMs >= bb.updatedAtMs ? ba : bb;
+  }
+
+  var brainIdbPromise = null;
+  function openBrainDb() {
+    if (brainIdbPromise) return brainIdbPromise;
+    brainIdbPromise = new Promise(function (resolve) {
+      try {
+        if (typeof indexedDB === 'undefined') { resolve(null); return; }
+        var req = indexedDB.open('horizonarena_db', 1);
+        req.onupgradeneeded = function () {
+          var db = req.result;
+          if (!db.objectStoreNames.contains('accounts')) db.createObjectStore('accounts', { keyPath: 'id' });
+          if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta', { keyPath: 'key' });
+        };
+        req.onsuccess = function () { resolve(req.result); };
+        req.onerror = req.onblocked = function () { resolve(null); };
+      } catch (_) {
+        resolve(null);
+      }
+    });
+    return brainIdbPromise;
+  }
+
+  function saveBrainToIdb(brain) {
+    openBrainDb().then(function (db) {
+      if (!db) return;
+      try {
+        var tx = db.transaction('meta', 'readwrite');
+        tx.objectStore('meta').put({ key: BOT_BRAIN_IDB_KEY, brain: sanitizeBrain(brain) });
+      } catch (_) {}
+    });
+  }
+
+  function saveBrainLocal(brain) {
+    var clean = sanitizeBrain(brain);
+    try { localStorage.setItem(BOT_BRAIN_LS_KEY, JSON.stringify(clean)); } catch (_) {}
+    saveBrainToIdb(clean);
+    return clean;
+  }
+
+  var botBrainState = sanitizeBrain(readJson(BOT_BRAIN_LS_KEY, DEFAULT_BRAIN));
+
+  (function hydrateBrainFromIdb() {
+    openBrainDb().then(function (db) {
+      if (!db) return;
+      try {
+        var tx = db.transaction('meta', 'readonly');
+        var rq = tx.objectStore('meta').get(BOT_BRAIN_IDB_KEY);
+        tx.oncomplete = function () {
+          var rec = rq && rq.result;
+          if (rec && rec.brain) {
+            var merged = mergeBrains(botBrainState, rec.brain);
+            if (merged) {
+              var changed = (merged.shotsObserved !== botBrainState.shotsObserved) || (merged.locked !== botBrainState.locked);
+              botBrainState = merged;
+              try { localStorage.setItem(BOT_BRAIN_LS_KEY, JSON.stringify(botBrainState)); } catch (_) {}
+              if (changed && authState.signedIn && !applyingCloudState) {
+                syncToCloud(false);
+              }
+            }
+          } else if (botBrainState.shotsObserved > 0) {
+            saveBrainToIdb(botBrainState);
+          }
+        };
+      } catch (_) {}
+    });
+  })();
+
+  function getEffectiveHumanProfile() {
+    var b = sanitizeBrain(botBrainState);
+    var w = Math.max(0, Math.min(1, b.shotsObserved / BOT_BRAIN_TARGET));
+    function blend(obsVal, priorVal) {
+      return priorVal + (obsVal - priorVal) * w;
+    }
+    return {
+      locked: b.locked,
+      shotsObserved: b.shotsObserved,
+      avgPower: blend(b.avgPower / 1000, 0.58),
+      powerSpread: blend(b.powerSpread / 1000, 0.145),
+      breakPower: blend(b.breakPower / 1000, 0.845),
+      cutPref: blend(b.cutPref / 1000, 0.46),
+      bankRate: blend(b.bankRate / 1000, 0.115),
+      pocketRate: blend(b.pocketRate / 1000, 0.64),
+      foulRate: blend(b.foulRate / 1000, 0.045),
+      aggression: blend(b.aggression / 1000, 0.50),
+      avgThinkMs: blend(b.avgThinkMs, 1450),
+      avgAimMs: blend(b.avgAimMs, 1180)
+    };
+  }
+
+  function recordHumanShot(shot) {
+    if (!shot || botBrainState.locked || botBrainState.shotsObserved >= BOT_BRAIN_TARGET) return false;
+    var n = botBrainState.shotsObserved + 1;
+    var alpha = Math.max(0.08, 1 / (n + 2));
+    var pInt = clampIntBrain((Number(shot.power) || 0.58) * 1000, 150, 980, 580);
+    var prevAvgP = botBrainState.avgPower;
+
+    botBrainState.avgPower = clampIntBrain(prevAvgP + (pInt - prevAvgP) * alpha, 150, 980, 580);
+    var dev = Math.abs(pInt - prevAvgP);
+    botBrainState.powerSpread = clampIntBrain(
+      botBrainState.powerSpread + (clampIntBrain(dev * 1.25, 30, 350, 145) - botBrainState.powerSpread) * alpha,
+      30, 350, 145
+    );
+    if (shot.isBreak) {
+      botBrainState.breakPower = clampIntBrain(botBrainState.breakPower + (pInt - botBrainState.breakPower) * 0.35, 500, 980, 845);
+    }
+    botBrainState.cutPref = clampIntBrain(
+      botBrainState.cutPref + ((shot.isCut ? 1000 : 0) - botBrainState.cutPref) * alpha,
+      0, 1000, 460
+    );
+    botBrainState.bankRate = clampIntBrain(
+      botBrainState.bankRate + ((shot.usedBank ? 1000 : 0) - botBrainState.bankRate) * alpha,
+      0, 1000, 115
+    );
+    botBrainState.pocketRate = clampIntBrain(
+      botBrainState.pocketRate + ((shot.pocketed ? 900 : 200) - botBrainState.pocketRate) * alpha,
+      200, 900, 640
+    );
+    botBrainState.foulRate = clampIntBrain(
+      botBrainState.foulRate + ((shot.foul ? 300 : 0) - botBrainState.foulRate) * alpha,
+      0, 300, 45
+    );
+    var aggrTarget = clampIntBrain(0.55 * pInt + 0.25 * botBrainState.cutPref + 0.20 * botBrainState.bankRate, 100, 900, 500);
+    botBrainState.aggression = clampIntBrain(
+      botBrainState.aggression + (aggrTarget - botBrainState.aggression) * alpha,
+      100, 900, 500
+    );
+    if (shot.thinkMs > 0) {
+      botBrainState.avgThinkMs = clampIntBrain(
+        botBrainState.avgThinkMs + (clampIntBrain(shot.thinkMs, 400, 8000, 1450) - botBrainState.avgThinkMs) * alpha,
+        400, 8000, 1450
+      );
+    }
+    if (shot.aimMs > 0) {
+      botBrainState.avgAimMs = clampIntBrain(
+        botBrainState.avgAimMs + (clampIntBrain(shot.aimMs, 350, 5000, 1180) - botBrainState.avgAimMs) * alpha,
+        350, 5000, 1180
+      );
+    }
+    botBrainState.shotsObserved = n;
+    var newlyLocked = n >= BOT_BRAIN_TARGET;
+    botBrainState.locked = newlyLocked;
+    botBrainState.updatedAtMs = Date.now();
+    botBrainState = saveBrainLocal(botBrainState);
+    if (authState.signedIn) syncToCloud(newlyLocked);
+    return true;
+  }
+
+  window.CarromBotBrain = {
+    get: function () { return sanitizeBrain(botBrainState); },
+    effective: getEffectiveHumanProfile
+  };
+
+  /* =====================================================================
+     #3D: ADAPTIVE HUMAN-STYLE CARROM BOT ENGINE
+     - Exact non-mutating shadow physics simulator matching board physics
+     - Async time-sliced planning (~8.5ms slices) => zero frame stutter
+     - Guided by HumanBrain learned playstyle (shot 0..25 -> permanently locked)
      ===================================================================== */
   var BOT_CFG = {
     gm2000: {
@@ -1022,6 +1268,12 @@
 
   function botRand(min, max) {
     return min + Math.random() * (max - min);
+  }
+
+  function botGauss() {
+    var u1 = Math.max(1e-7, Math.random());
+    var u2 = Math.random();
+    return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
   }
 
   function botPointSegDist(px, py, ax, ay, bx, by) {
@@ -1361,6 +1613,7 @@
       }
     }
     if (!snapCoins.length) { onReady(null); return; }
+    var hp = getEffectiveHumanProfile();
 
     var X0 = 0.2315, X1 = 0.7655, SY = 0.1668, OPP_SY = 0.8502, SR = P.SR, pockets = P.pockets;
     var mode = (GM && GM.mode) ? GM.mode() : (BOT.mode || 'carrom');
@@ -1460,9 +1713,9 @@
         } else {
           // Turn passes to Human — true 2-ply defensive minimax!
           var nextOpp = botCountOpenShots(sim.finalCoins, oppKind, mode, P, OPP_SY);
-          sc += nextOwn.openCount * 115 + nextOwn.bestProximity * 145;
-          sc -= nextOpp.openCount * 145 + nextOpp.bestProximity * 170;
-          if (nextOpp.queenOpen && mode !== 'disc') sc -= 190;
+          sc += nextOwn.openCount * 95 + nextOwn.bestProximity * 120;
+          sc -= nextOpp.openCount * 55 + nextOpp.bestProximity * 65;
+          if (nextOpp.queenOpen && mode !== 'disc') sc -= 70;
 
           var sumDist = 0, aliveOwn = 0;
           for (var k = 0; k < sim.finalCoins.length; k++) {
@@ -1478,20 +1731,21 @@
               sumDist += md;
             }
           }
-          if (aliveOwn > 0) sc += Math.max(0, (0.62 - sumDist / aliveOwn)) * 230;
+          if (aliveOwn > 0) sc += Math.max(0, (0.62 - sumDist / aliveOwn)) * 180;
         }
       }
 
       if (!cand.isRebound && !cand.isBank && !cand.isCombo) {
-        if (cand.cosCut != null && cand.cosCut >= 0.75 && cand.d2 != null && cand.d2 <= 0.38) {
-          sc += 450;
+        if (cand.cosCut != null && cand.cosCut >= 0.62 && cand.d2 != null && cand.d2 <= 0.48) {
+          sc += 520;
         }
       } else {
-        sc -= 120;
+        var trickPenalty = Math.round(480 - Math.min(220, hp.bankRate * 220));
+        sc -= trickPenalty;
       }
-      if (cand.isRebound) sc -= 25;
-      if (cand.isBank) sc -= 30;
-      if (cand.isCombo) sc -= 20;
+      if (cand.isRebound) sc -= 60;
+      if (cand.isBank) sc -= 60;
+      if (cand.isCombo) sc -= 50;
       return sc;
     }
 
@@ -1516,11 +1770,14 @@
       if (Math.hypot(snapCoins[k].x - 0.5, snapCoins[k].y - 0.509) < 0.155) clustered++;
     }
     if (clustered >= 11 && snapCoins.length >= 12) {
+      var brkBase = Math.max(0.58, Math.min(0.95, hp.breakPower));
       var breakSpots = [
-        [0.10, 0.474, 0.480, 0.94], [0.18, 0.482, 0.483, 0.93], [0.26, 0.489, 0.485, 0.95],
-        [0.34, 0.494, 0.487, 0.91], [0.44, 0.498, 0.489, 0.89], [0.56, 0.502, 0.489, 0.89],
-        [0.66, 0.506, 0.487, 0.91], [0.74, 0.511, 0.485, 0.95], [0.82, 0.518, 0.483, 0.93],
-        [0.90, 0.526, 0.480, 0.94], [0.22, 0.485, 0.484, 0.86], [0.78, 0.515, 0.484, 0.86]
+        [0.10, 0.474, 0.480, Math.min(0.95, brkBase + 0.04)], [0.18, 0.482, 0.483, Math.min(0.95, brkBase + 0.02)],
+        [0.26, 0.489, 0.485, Math.min(0.95, brkBase + 0.04)], [0.34, 0.494, 0.487, brkBase],
+        [0.44, 0.498, 0.489, Math.max(0.55, brkBase - 0.03)], [0.56, 0.502, 0.489, Math.max(0.55, brkBase - 0.03)],
+        [0.66, 0.506, 0.487, brkBase], [0.74, 0.511, 0.485, Math.min(0.95, brkBase + 0.04)],
+        [0.82, 0.518, 0.483, Math.min(0.95, brkBase + 0.02)], [0.90, 0.526, 0.480, Math.min(0.95, brkBase + 0.04)],
+        [0.22, 0.485, 0.484, Math.max(0.55, brkBase - 0.04)], [0.78, 0.515, 0.484, Math.max(0.55, brkBase - 0.04)]
       ];
       for (var bi = 0; bi < breakSpots.length; bi++) {
         var bs = breakSpots[bi];
@@ -1571,18 +1828,19 @@
           if (d1 < 0.04) continue;
           var ux = sgx / d1, uy = sgy / d1;
           var cosCut = ux * dx + uy * dy;
-          if (cosCut < 0.20) continue;
+          if (cosCut < 0.34) continue;
           var sBlock = botPathBlocked(sx, SY, gx, gy, SR, snapCoins, [c], false);
           if (sBlock.hits > 0) continue;
 
-          // Compensate tangential collFriction throw on angled cuts
+          // Subtle natural cut compensation (human intuition rather than robotic math)
           var cross = ux * dy - uy * dx;
-          var throwComp = -cross * (1 - cosCut) * 0.024;
+          var throwComp = -cross * (1 - cosCut) * 0.012;
           var ang0 = Math.atan2(uy, ux) + throwComp;
           var cux = Math.cos(ang0), cuy = Math.sin(ang0);
 
           var pwr = botSolvePower(d1, d2, cosCut, false, P);
           var prio = 128 + cosCut * 80 - d2 * 34 - d1 * 18 + Math.min(0.05, Math.min(pBlock.gap, sBlock.gap)) * 185;
+          if (cosCut < 0.72) prio += (hp.cutPref - 0.46) * 28;
           if (c.kind === 'queen') prio += 32;
           if (mode === 'freestyle' && c.kind === 'white') prio += 20;
           bestForPair.push({ v: v, sx: sx, ux: cux, uy: cuy, power: pwr, prio: prio, cosCut: cosCut, d1: d1, d2: d2 });
@@ -1652,7 +1910,7 @@
             var pbx = rgx - bx, pby = rgy - by, pbLen = Math.hypot(pbx, pby);
             if (pbLen < 0.04) continue;
             var rCos = (pbx * rdx + pby * rdy) / pbLen;
-            if (rCos < 0.42) continue;
+            if (rCos < 0.54) continue;
             if (botPathBlocked(rsx, SY, bx, by, SR, snapCoins, [rc], false).hits > 0) continue;
             if (botPathBlocked(bx, by, rgx, rgy, SR, snapCoins, [rc], false).hits > 0) continue;
 
@@ -1720,7 +1978,7 @@
             if (bd1 < 0.04) continue;
             var bux = sbx / bd1, buy = sby / bd1;
             var bCos = bux * bdx + buy * bdy;
-            if (bCos < 0.50) continue;
+            if (bCos < 0.58) continue;
             if (botPathBlocked(bsx2, SY, bgx, bgy, SR, snapCoins, [bc], false).hits > 0) continue;
             var bankDist = Math.hypot(cbx - bc.x, cby - bc.y) + Math.hypot(bpk[0] - cbx, bpk[1] - cby);
             var bPwr = Math.min(0.95, botSolvePower(bd1, bankDist / Math.max(0.7, P.eRail), bCos, false, P));
@@ -1768,7 +2026,7 @@
             if (saD < 0.05) continue;
             var sux = sax / saD, suy = say / saD;
             var cCut = sux * abUx + suy * abUy;
-            if (cCut < 0.52) continue;
+            if (cCut < 0.58) continue;
             if (botPathBlocked(csx, SY, gAx, gAy, SR, snapCoins, [cA, cB], false).hits > 0) continue;
             var cPwr = Math.min(0.93, botSolvePower(saD, abD + bd2, cCut, false, P) + 0.08);
             pushCand(cv, csx, sux, suy, cPwr, 90 + cCut * 42 - (abD + bd2) * 34, cB.kind, {
@@ -1963,7 +2221,7 @@
               safeNeighbors++;
             }
           }
-          totalSc += safeNeighbors * 155;
+          totalSc += safeNeighbors * 95;
         }
         if (totalSc > bestFinalScore) {
           bestFinalScore = totalSc;
@@ -2058,20 +2316,22 @@
       var planStart = performance.now();
       botPlanShotAsync(token, function (plan) {
         if (!aliveOk() || !plan) { BOT.busy = false; return; }
+        var hp = getEffectiveHumanProfile();
 
-        // Natural human delay: snappy on easy shots, brief on tricky ones
+        // Natural human read delay shaped by learned player rhythm
+        var thinkScale = Math.max(0.75, Math.min(1.25, hp.avgThinkMs / 1450));
         var diff = plan.difficulty || 'medium';
         var desiredReadMs;
         if (diff === 'easy') {
-          desiredReadMs = botRand(120, 240); // Spot open coin instantly!
+          desiredReadMs = botRand(320, 620) * thinkScale;
         } else if (diff === 'hard') {
-          desiredReadMs = botRand(350, 600);
+          desiredReadMs = botRand(720, 1200) * thinkScale;
         } else {
-          desiredReadMs = botRand(220, 380);
+          desiredReadMs = botRand(500, 880) * thinkScale;
         }
 
         var elapsedPlan = performance.now() - planStart;
-        var extraReadMs = capMs(Math.max(50, desiredReadMs - elapsedPlan), 50);
+        var extraReadMs = capMs(Math.max(60, desiredReadMs - elapsedPlan), 60);
 
         botTimer(function () {
           if (!aliveOk()) { BOT.busy = false; return; }
@@ -2157,17 +2417,40 @@
             botTimer(function () {
               if (!aliveOk()) { BOT.busy = false; return; }
 
-              // User explicit request: Aim takes 1.0s to 1.5s
-              var aimDur = diff === 'easy'
-                ? botRand(950, 1200)
-                : botRand(1150, 1500);
+              var aimScale = Math.max(0.78, Math.min(1.22, hp.avgAimMs / 1180));
+              var aimDur = (diff === 'easy'
+                ? botRand(750, 1080)
+                : (diff === 'hard' ? botRand(1050, 1450) : botRand(880, 1250))) * aimScale;
               aimDur = capMs(aimDur, 380);
 
-              var fullPull = powerToPull(plan.power);
-              var targetAng = Math.atan2(plan.uy, plan.ux);
+              // Natural human pre-aim dispersion (applied BEFORE aim animation so arrow matches shot)
+              var clampedPocketRate = Math.max(0.38, Math.min(0.82, hp.pocketRate));
+              var baseSigma = 0.010 + (1 - clampedPocketRate) * 0.042;
+              var distFactor = 0.78 + 0.55 * Math.max(0, Math.min(1.2, (((plan.d1 || 0.4) + (plan.d2 || 0.4)) - 0.35) / 0.85));
+              var cutCos = Math.max(0.25, Math.min(1, plan.cosCut != null ? plan.cosCut : 0.9));
+              var cutFactor = 0.80 + 0.90 * (1 - cutCos);
+              var typeFactor = 1.0;
+              if (plan.isRebound || plan.isBank) typeFactor = 1.55;
+              else if (plan.isCombo) typeFactor = 1.40;
+              else if (plan.isBreak) typeFactor = 0.95;
+              else if (diff === 'hard') typeFactor = 1.28;
+              else if (diff === 'easy') typeFactor = 0.68;
+              if (plan.isCover) typeFactor *= 0.85;
+              var sigmaAng = Math.min(0.065, baseSigma * distFactor * cutFactor * typeFactor);
+              var errAng = Math.max(-2.1 * sigmaAng, Math.min(2.1 * sigmaAng, botGauss() * sigmaAng));
+              var targetAng = Math.atan2(plan.uy, plan.ux) + errAng;
+              var finalUx = Math.cos(targetAng), finalUy = Math.sin(targetAng);
+
+              var sigmaPow = Math.max(0.025, Math.min(0.09, hp.powerSpread * 0.36 + (plan.isBreak ? 0.02 : 0.01)));
+              var errPow = Math.max(-0.11, Math.min(0.11, botGauss() * sigmaPow));
+              var finalPower = Math.max(0.24, Math.min(0.96, plan.power + errPow));
+
+              var fullPull = powerToPull(finalPower);
               var sweepSign = Math.random() < 0.5 ? 1 : -1;
-              var initOff = diff === 'easy' ? 0 : sweepSign * (diff === 'hard' ? botRand(0.05, 0.10) : botRand(0.03, 0.06));
-              var powerOvershoot = diff === 'easy' ? 0 : botRand(0.02, 0.05);
+              var initOff = diff === 'easy'
+                ? sweepSign * botRand(0.014, 0.032)
+                : sweepSign * (diff === 'hard' ? botRand(0.05, 0.10) : botRand(0.03, 0.065));
+              var powerOvershoot = diff === 'easy' ? botRand(0.008, 0.022) : botRand(0.02, 0.05);
               var aimStart = performance.now();
 
               function animAim(now2) {
@@ -2183,7 +2466,7 @@
                 var pullFrac = Math.min(1.06, Math.max(0.14, 0.14 + 0.86 * baseEase + bump));
                 var curPull = Math.min(aimR, aimDead + (fullPull - aimDead) * pullFrac);
 
-                // Natural hand oscillation settling dead-on to exact targetAng
+                // Natural hand oscillation settling onto human targetAng
                 var damp = Math.pow(1 - t2, 2.25);
                 var freq = diff === 'hard' ? 1.65 : 1.25;
                 var curAng = targetAng + initOff * damp * Math.cos(t2 * Math.PI * freq);
@@ -2197,15 +2480,15 @@
                 } else {
                   BOT.raf = 0;
                   if (window.GameAimUI && GameAimUI.demo) {
-                    GameAimUI.demo(actualSx - plan.ux * fullPull, actualSy - plan.uy * fullPull);
+                    GameAimUI.demo(actualSx - finalUx * fullPull, actualSy - finalUy * fullPull);
                   }
                   if (window.GameAimUI && GameAimUI.demoStop) GameAimUI.demoStop();
                   BOT.busy = false;
                   lastBotPlan = plan;
                   if (GS && GS.remoteFire) {
-                    GS.remoteFire(actualSx, actualSy, plan.ux, plan.uy, plan.power);
+                    GS.remoteFire(actualSx, actualSy, finalUx, finalUy, finalPower);
                   } else if (GS && GS.fire) {
-                    GS.fire(plan.ux, plan.uy, plan.power);
+                    GS.fire(finalUx, finalUy, finalPower);
                   }
                 }
               }
@@ -2270,7 +2553,7 @@
           box.insertBefore(img, av);
         }
       }
-      var gameAv = (window.GameProfile && GameProfile.avatars && GameProfile.avatars[avIdx]) || '';
+      var gameAv = getProfileAvatars()[avIdx] || '';
       if (img) {
         if (gameAv) {
           img.src = gameAv;
@@ -2590,15 +2873,39 @@
       }, true);
     }
 
-    // 2. AI Bot turn triggers
+    var humanTurnAt = Date.now();
+    var humanAimDownAt = 0;
+    var pendingHumanObs = null;
+
+    var boardEl = $('omBoard');
+    if (boardEl) {
+      boardEl.addEventListener('pointerdown', function () {
+        if ((!BOT.active || (bar && bar.active === 'bottom')) && !document.body.classList.contains('tut-on')) {
+          humanAimDownAt = Date.now();
+        }
+      }, true);
+    }
+    [].forEach.call(document.querySelectorAll('.sbar'), function (sb) {
+      sb.addEventListener('pointerdown', function () {
+        if ((!BOT.active || (bar && bar.active === 'bottom')) && !document.body.classList.contains('tut-on')) {
+          if (!humanTurnAt) humanTurnAt = Date.now();
+        }
+      }, true);
+    });
+
+    // 2. AI Bot turn triggers + Human turn timing
     var bar = window.GameStrikerBar;
     if (bar) {
       var prevTurn = bar.turn;
       if (typeof prevTurn === 'function') {
         bar.turn = function (side) {
           var res = prevTurn.apply(bar, arguments);
+          var cur = bar.active;
+          if (!BOT.active || cur === 'bottom') {
+            humanTurnAt = Date.now();
+            humanAimDownAt = 0;
+          }
           if (BOT.active) {
-            var cur = bar.active;
             if (cur === 'top') {
               botScheduleTurn();
             } else {
@@ -2616,8 +2923,12 @@
       var prevClockStart = clock.start;
       clock.start = function (side) {
         var res = prevClockStart.apply(clock, arguments);
+        var activeSide = side || (bar && bar.active);
+        if (!BOT.active || activeSide === 'bottom') {
+          humanTurnAt = Date.now();
+          humanAimDownAt = 0;
+        }
         if (BOT.active) {
-          var activeSide = side || (bar && bar.active);
           if (activeSide === 'top') {
             botScheduleTurn();
           }
@@ -2626,19 +2937,132 @@
       };
     }
 
-    // 3. Fire shot wrapper + End-of-shot Bot triggers & shot callouts
+    function snapshotHumanPreShot(ux, uy, power) {
+      if (botBrainState.locked || botBrainState.shotsObserved >= BOT_BRAIN_TARGET) return null;
+      if (document.body.classList.contains('tut-on') || window.isOnlineMatch) return null;
+      var activeSide = (bar && bar.active) || 'bottom';
+      if (BOT.active && activeSide !== 'bottom') return null;
+
+      var now = Date.now();
+      var aimMs = humanAimDownAt > 0 ? Math.max(350, Math.min(5000, now - humanAimDownAt)) : 1180;
+      var thinkBase = (humanAimDownAt > humanTurnAt && humanTurnAt > 0) ? humanAimDownAt : now;
+      var thinkMs = humanTurnAt > 0 ? Math.max(400, Math.min(8000, thinkBase - humanTurnAt)) : 1450;
+      humanAimDownAt = 0;
+
+      var GP = window.GamePieces, GM = window.GameModes, R = window.GameRules;
+      var coins = (GP && Array.isArray(GP.coins)) ? GP.coins : [];
+      var aliveCount = 0, clusterCount = 0;
+      for (var ci = 0; ci < coins.length; ci++) {
+        var cc = coins[ci];
+        if (!cc || !cc.alive || cc.sinkT >= 0) continue;
+        aliveCount++;
+        if (Math.hypot(cc.x - 0.5, cc.y - 0.509) < 0.155) clusterCount++;
+      }
+      var isBreak = (clusterCount >= 10 && aliveCount >= 11);
+
+      var stEl = $('bStriker');
+      var sx = 0.5, sy = activeSide === 'top' ? 0.1668 : 0.8502;
+      if (boardEl && stEl) {
+        var br = boardEl.getBoundingClientRect(), sr = stEl.getBoundingClientRect();
+        if (br.width > 0) {
+          sx = (sr.left + sr.width / 2 - br.left) / br.width;
+          sy = (sr.top + sr.height / 2 - br.top) / br.width;
+        }
+      }
+      var physSR = (window.GameStriker && GameStriker.tune && GameStriker.tune.has('SR')) ? GameStriker.tune.get('SR') : 0.0395;
+      var isCut = false;
+      var bestT = 99, bestCos = 1;
+      for (var j = 0; j < coins.length; j++) {
+        var c = coins[j];
+        if (!c || !c.alive || c.sinkT >= 0) continue;
+        var dx = c.x - sx, dy = c.y - sy;
+        var proj = dx * ux + dy * uy;
+        if (proj <= 0) continue;
+        var perp = Math.abs(dx * uy - dy * ux);
+        var hitR = physSR + (c.r || 0.028125);
+        if (perp < hitR) {
+          var tHit = proj - Math.sqrt(Math.max(0, hitR * hitR - perp * perp));
+          if (tHit > 0 && tHit < bestT) {
+            bestT = tHit;
+            var hx = sx + ux * tHit, hy = sy + uy * tHit;
+            var nLen = Math.hypot(c.x - hx, c.y - hy) || 1;
+            bestCos = ux * ((c.x - hx) / nLen) + uy * ((c.y - hy) / nLen);
+          }
+        }
+      }
+      if (!isBreak && bestT < 99 && bestCos >= 0 && bestCos < 0.84) {
+        isCut = true;
+      }
+
+      var curMode = (GM && GM.mode) ? GM.mode() : 'carrom';
+      var prevPocketed = 0;
+      if (curMode === 'freestyle' && GM && GM.score) {
+        prevPocketed = Number(GM.score()[activeSide] || 0);
+      } else if (R && R.state) {
+        prevPocketed = Number(R.state().pocketed[activeSide] || 0);
+      }
+      var prevQueenState = (R && R.state) ? R.state().queen : 'ON_BOARD';
+
+      return {
+        power: power,
+        isBreak: isBreak,
+        isCut: isCut,
+        thinkMs: thinkMs,
+        aimMs: aimMs,
+        side: activeSide,
+        mode: curMode,
+        prevPocketed: prevPocketed,
+        prevQueenState: prevQueenState
+      };
+    }
+
+    // 3. Fire shot wrapper + Human playstyle observer + End-of-shot Bot triggers & shot callouts
     var GS = window.GameStriker;
     if (GS) {
       var origFire = GS.fire;
       GS.fire = function (ux, uy, power) {
         if (BOT.active && !CarromOnline.canInteract()) return false;
-        return origFire.call(GS, ux, uy, power);
+        var preObs = snapshotHumanPreShot(ux, uy, power);
+        var okFire = origFire.call(GS, ux, uy, power);
+        if (okFire && preObs) pendingHumanObs = preObs;
+        return okFire;
       };
 
       var prevEnd = GS.onShotEnd;
       GS.onShotEnd = function (info) {
         if (typeof prevEnd === 'function') prevEnd.call(GS, info);
         refreshHudScores();
+
+        var obs = pendingHumanObs;
+        pendingHumanObs = null;
+        if (obs) {
+          var R2 = window.GameRules, GM2 = window.GameModes;
+          var foul = Boolean(info && info.strikerPocketed);
+          var afterPocketed = obs.prevPocketed;
+          if (obs.mode === 'freestyle' && GM2 && GM2.score) {
+            afterPocketed = Number(GM2.score()[obs.side] || 0);
+          } else if (R2 && R2.state) {
+            afterPocketed = Number(R2.state().pocketed[obs.side] || 0);
+          }
+          var afterQueen = (R2 && R2.state) ? R2.state().queen : obs.prevQueenState;
+          var pocketedGood = !foul && (
+            afterPocketed > obs.prevPocketed ||
+            (obs.prevQueenState === 'ON_BOARD' && afterQueen !== 'ON_BOARD')
+          );
+          var usedBank = !obs.isBreak && Boolean(
+            info && info.strikerWallCollisions > 0 && (!info.firstImpact || (info.wallCollisions || 0) >= 3)
+          );
+          recordHumanShot({
+            power: obs.power,
+            isBreak: obs.isBreak,
+            isCut: obs.isCut,
+            usedBank: usedBank,
+            pocketed: pocketedGood,
+            foul: foul,
+            thinkMs: obs.thinkMs,
+            aimMs: obs.aimMs
+          });
+        }
 
         // Match praise callouts in top black banner: Multi Shot, Combo Shot, Rebound Shot, Sharp Cut, Nice Shot
         var nPockets = (info && info.pocketEntries) || 0;
@@ -2858,7 +3282,7 @@
         if (topNm) topNm.textContent = tt(bp.labelKey);
         if (botNm) botNm.textContent = meProf.name || tt('you_lbl');
       }
-    }, 2560);
+    }, 1050);
 
     syncToCloud(true);
   }
@@ -2885,7 +3309,9 @@
         }
         authState.signedIn = Boolean(msg.signedIn);
         authState.user = msg.user || null;
-        var pUrl = (authState.user && authState.user.photoURL) || '';
+        var cloudPhoto = (msg.cloudSave && msg.cloudSave.photoURL) || '';
+        var userPhoto = (authState.user && authState.user.photoURL) || '';
+        var pUrl = isDeviceOnline() ? (userPhoto || cloudPhoto || '') : (cloudPhoto || userPhoto || '');
         if (pUrl) {
           window.GameGooglePhoto = pUrl;
           try { localStorage.setItem('cf_google_photo', pUrl); } catch (_) {}
@@ -2896,16 +3322,8 @@
           } catch (_) {}
         }
         if (msg.signedIn) {
-          if (window.GameGooglePhoto && window.GameProfile) {
-            if (typeof GameProfile.setGooglePhoto === 'function') {
-              GameProfile.setGooglePhoto(window.GameGooglePhoto);
-            } else if (GameProfile.get) {
-              var p = GameProfile.get();
-              if (p) {
-                p.av = 0;
-                if (typeof GameProfile.load === 'function') GameProfile.load(p);
-              }
-            }
+          if (window.GameGooglePhoto && window.GameProfile && typeof GameProfile.setGooglePhoto === 'function') {
+            GameProfile.setGooglePhoto(window.GameGooglePhoto, false);
           }
           applyCloudStateToGame(msg.user, msg.cloudSave || collectState());
           flushPendingOfflineRewards();
@@ -2918,12 +3336,22 @@
       case 'cf:google_photo_updated': {
         var photo = msg.photoURL || '';
         if (photo) {
-          var cleanPhoto = photo.split('?t=')[0].split('&t=')[0];
-          var fresh = cleanPhoto + (cleanPhoto.indexOf('?') >= 0 ? '&' : '?') + 't=' + Date.now();
+          var fresh = photo;
+          if (fresh.indexOf('t=') < 0) {
+            fresh = fresh + (fresh.indexOf('?') >= 0 ? '&' : '?') + 't=' + Date.now();
+          }
           window.GameGooglePhoto = fresh;
           try { localStorage.setItem('cf_google_photo', fresh); } catch (_) {}
           if (window.GameProfile && typeof GameProfile.setGooglePhoto === 'function') {
-            GameProfile.setGooglePhoto(fresh);
+            GameProfile.setGooglePhoto(fresh, Boolean(msg.selectAvatar));
+          }
+          if (!msg.selectAvatar && authState.signedIn && lastCloudSaveSnapshot) {
+            var prevBase = String(lastCloudSaveSnapshot.photoURL || '').replace(/([?&])t=\d+/g, '$1').replace(/[?&]$/, '');
+            var nextBase = String(fresh).replace(/([?&])t=\d+/g, '$1').replace(/[?&]$/, '');
+            if (nextBase && nextBase !== prevBase) {
+              lastCloudSaveSnapshot.photoURL = fresh;
+              syncToCloud(false);
+            }
           }
         }
         document.dispatchEvent(new CustomEvent('cf:photo_refresh_done', { detail: { photo: photo, ok: msg.ok } }));
@@ -3272,9 +3700,10 @@
     wireMenuDownloadButton();
     hookOnlineGameplay();
     installResultEnhancements();
-    if (window.GameProfile && GameProfile.get && GameProfile.avatars && window.GameHome && GameHome.setAvatar) {
+    if (window.GameProfile && GameProfile.get && window.GameHome && GameHome.setAvatar) {
       var curP = GameProfile.get();
-      var curAv = GameProfile.avatars[Number(curP && curP.av) || 0] || GameProfile.avatars[0];
+      var avs = getProfileAvatars();
+      var curAv = avs[Number(curP && curP.av) || 0] || avs[0];
       if (curAv) GameHome.setAvatar(curAv);
     }
     document.addEventListener('matchwin', handleMatchWin);

@@ -104,7 +104,7 @@
 
 #boxPage .bx-list{display:flex!important}#boxPage .bx-row{display:flex!important}#boxPage .bx-btn{display:block!important}
 #boxPage,#boxReveal{--e:calc(min(100vw,520px)/841);font-family:"Arial Rounded MT Bold","Segoe UI",system-ui,sans-serif;font-weight:800;color:#fff}
-#boxPage{position:fixed;inset:0;z-index:14;display:flex;justify-content:center;background:radial-gradient(ellipse 85% 55% at 50% 48%,#9a00ff 0%,#7000e0 38%,#40009c 72%,#240068 100%);opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}
+#boxPage{position:fixed;inset:0;z-index:14;display:flex;justify-content:center;background:radial-gradient(ellipse 85% 55% at 50% 48%,#9a00ff 0%,#7000e0 38%,#40009c 72%,#240068 100%);opacity:0;visibility:hidden;transition:opacity .11s,visibility .11s}
 #boxPage.on{opacity:1;visibility:visible}
 #boxPage .bx-in2{width:min(100vw,520px);height:100%;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
 .bx-top{flex:none;display:flex;align-items:center;justify-content:space-between;padding:calc(36*var(--e)) calc(30*var(--e)) calc(20*var(--e))}

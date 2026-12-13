@@ -101,6 +101,10 @@
           "type": "integer",
           "description": "Selected puck skin index."
         },
+        "trailIndex": {
+          "type": "integer",
+          "description": "Selected striker trail effect index."
+        },
         "unlockedStrikers": {
           "type": "array",
           "description": "Bounded list of unlocked striker names."
@@ -124,6 +128,10 @@
         "settings": {
           "type": "object",
           "description": "Audio and haptics preferences."
+        },
+        "botBrain": {
+          "type": "object",
+          "description": "Learned and locked human-playstyle profile used by the practice bot across versions."
         },
         "createdAt": {
           "type": "string",

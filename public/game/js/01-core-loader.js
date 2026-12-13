@@ -225,8 +225,8 @@ var MAX_MS=1800, MIN_MS=250;           // safety cap 30s (never stuck forever), 
   var toast=document.getElementById('toast'),tm;
   function say(m){toast.textContent=m;toast.classList.add('on');clearTimeout(tm);tm=setTimeout(function(){toast.classList.remove('on')},2200);}
   document.addEventListener('loadingDone',function(){
-    function showLogin(){setTimeout(function(){document.body.classList.add('show-login');
-      document.getElementById('login').setAttribute('aria-hidden','false');},250);}
+    function showLogin(){document.body.classList.add('show-login');
+      document.getElementById('login').setAttribute('aria-hidden','false');}
     // an account that is still signed in (and the phone is online) goes straight into the game
     if(window.GameAccounts&&GameAccounts.tryAuto){
       GameAccounts.tryAuto().then(function(ok){if(!ok)showLogin();},showLogin);
@@ -527,10 +527,65 @@ I18N.add('en',{"st_del": "Delete Guest ID", "st_delb": "Delete", "dg_t": "Delete
    Public helper: window.HomeBanner.setImage(url)  -> swap the picture at runtime.
    ===================================================================== */
 (function(){
+  var GC=window.GameCache||(window.GameCache={board:null,sprites:{},sounds:{},images:{},data:{},settings:{},audio:null});
+  function baseUrl(u){return String(u||'').replace(/([?&])r=\d+_\d+/g,'$1').replace(/[?&]$/,'');}
+  function bustUrl(u,n){var b=baseUrl(u);if(!b)return '';return b+(b.indexOf('?')>=0?'&':'?')+'r='+n+'_'+Date.now();}
+  function ensureImg(im,fallbackSrc){
+    if(!im)return;
+    var base=baseUrl(im.getAttribute('data-base-src')||fallbackSrc||im.getAttribute('src')||'');
+    if(!base)return;
+    im.setAttribute('data-base-src',base);
+    if(!im._retryBound){
+      im._retryBound=1;
+      im.addEventListener('error',function(){
+        var tries=(+im.getAttribute('data-retry')||0)+1;
+        if(tries>4)return;
+        im.setAttribute('data-retry',String(tries));
+        setTimeout(function(){im.src=bustUrl(base,tries);},tries*160);
+      });
+      im.addEventListener('load',function(){
+        im.removeAttribute('data-retry');
+        if(im.decode)im.decode().catch(function(){});
+        GC.images[base]=im;
+      });
+    }
+    if(!im.getAttribute('src')){im.src=base;}
+    else if(im.complete&&im.naturalWidth===0){
+      var tries=(+im.getAttribute('data-retry')||0)+1;
+      if(tries<=4){im.setAttribute('data-retry',String(tries));im.src=bustUrl(base,tries);}
+    }
+  }
+  function verifyScreenImgs(root){
+    if(!root)return;
+    [].forEach.call(root.querySelectorAll('img'),function(im){
+      if(im.getAttribute('src')||im.getAttribute('data-base-src'))ensureImg(im);
+    });
+  }
+  window.GameImgEnsure={ensure:ensureImg,verify:verifyScreenImgs,baseUrl:baseUrl,bustUrl:bustUrl};
+
   var img=document.getElementById('bannerImg'),data=document.getElementById('banner-image-data');
   if(!img)return;
-  function setImage(src){img.src=src;}
+  function setImage(src){
+    var clean=baseUrl(src);
+    if(!clean)return;
+    img.setAttribute('data-base-src',clean);
+    if(baseUrl(img.getAttribute('src'))!==clean)img.src=clean;
+    ensureImg(img,clean);
+  }
   if(data&&data.textContent.trim())setImage(data.textContent.trim());
+  ['omBoardImg','hGemIcon','hCoinIcon'].forEach(function(id){ensureImg(document.getElementById(id));});
+  var homeEl=document.getElementById('home'),matchEl=document.getElementById('offMatch'),modeEl=document.getElementById('modePop');
+  if(window.MutationObserver){
+    new MutationObserver(function(){if(document.body.classList.contains('show-home')){verifyScreenImgs(homeEl);if(window.PlayMenu&&PlayMenu.verify)PlayMenu.verify();}}).observe(document.body,{attributes:true,attributeFilter:['class']});
+    if(matchEl)new MutationObserver(function(){if(matchEl.classList.contains('on'))verifyScreenImgs(matchEl);}).observe(matchEl,{attributes:true,attributeFilter:['class']});
+    if(modeEl)new MutationObserver(function(){if(modeEl.classList.contains('on'))verifyScreenImgs(modeEl);}).observe(modeEl,{attributes:true,attributeFilter:['class']});
+  }
+  document.addEventListener('loadingDone',function(){
+    verifyScreenImgs(homeEl);
+    verifyScreenImgs(matchEl);
+    verifyScreenImgs(modeEl);
+    if(window.PlayMenu&&PlayMenu.verify)PlayMenu.verify();
+  });
   window.HomeBanner={setImage:setImage,el:document.getElementById('homeBanner'),content:document.getElementById('bannerContent')};
 })();
 
@@ -553,20 +608,69 @@ I18N.add('en',{"st_del": "Delete Guest ID", "st_delb": "Delete", "dg_t": "Delete
   if(!host)return;
   var menu=document.createElement('div');menu.id='playMenu';
   var toast=document.getElementById('toast'),tm;
+  var GC=window.GameCache||(window.GameCache={images:{}});
   function soon(){ /* temporary: until the game modes are connected */
     if(!toast||!window.I18N)return;
     toast.textContent=I18N.t('h_soon');toast.classList.add('on');
     clearTimeout(tm);tm=setTimeout(function(){toast.classList.remove('on')},2200);
   }
+  function applyBg(b,src){
+    if(!b||!src)return;
+    b.style.backgroundImage='url("'+src+'")';
+    var sh=b.querySelector('.pm-shine');
+    if(sh)sh.style.webkitMaskImage=sh.style.maskImage='url("'+src+'")';
+  }
+  function preloadBtn(b,rawSrc){
+    var helper=window.GameImgEnsure;
+    var base=helper?helper.baseUrl(rawSrc):rawSrc;
+    if(!base)return;
+    b.setAttribute('data-bg-src',base);
+    var cached=GC.images[base];
+    if(cached&&cached.complete&&cached.naturalWidth>0){
+      applyBg(b,cached.currentSrc||cached.src||base);
+      return;
+    }
+    var probe=new Image();
+    var tries=0;
+    probe.onload=function(){
+      GC.images[base]=probe;
+      if(probe.decode)probe.decode().catch(function(){});
+      applyBg(b,probe.currentSrc||probe.src||base);
+    };
+    probe.onerror=function(){
+      tries++;
+      if(tries>4)return;
+      setTimeout(function(){
+        probe.src=helper?helper.bustUrl(base,tries):(base+'?r='+tries+'_'+Date.now());
+      },tries*160);
+    };
+    probe.src=base;
+  }
   var api={el:menu,onSelect:null,
-    setImage:function(mode,src){var b=menu.querySelector('[data-mode="'+mode+'"]');if(!b)return;b.style.backgroundImage='url("'+src+'")';var sh=b.querySelector('.pm-shine');if(sh)sh.style.webkitMaskImage=sh.style.maskImage='url("'+src+'")';}};
+    setImage:function(mode,src){
+      var b=menu.querySelector('[data-mode="'+mode+'"]');
+      if(!b)return;
+      applyBg(b,src);
+      preloadBtn(b,src);
+    },
+    verify:function(){
+      [].forEach.call(menu.querySelectorAll('.pm-btn'),function(b){
+        var base=b.getAttribute('data-bg-src');
+        var cached=base&&GC.images[base];
+        if(base&&(!cached||!cached.complete||cached.naturalWidth===0))preloadBtn(b,base);
+      });
+    }};
   MODES.forEach(function(m){
     var b=document.createElement('button');
     b.type='button';b.className='pm-btn';b.setAttribute('data-mode',m.mode);b.setAttribute('aria-label',m.label);
     var d=document.getElementById(m.img);
-    if(d&&d.textContent.trim())b.style.backgroundImage='url("'+d.textContent.trim()+'")';
-    if(d&&d.textContent.trim()){var sh=document.createElement('span');sh.className='pm-shine';
-      sh.style.webkitMaskImage=sh.style.maskImage='url("'+d.textContent.trim()+'")';b.appendChild(sh);}
+    if(d&&d.textContent.trim()){
+      var src=d.textContent.trim();
+      var sh=document.createElement('span');sh.className='pm-shine';
+      b.appendChild(sh);
+      applyBg(b,src);
+      preloadBtn(b,src);
+    }
     b.addEventListener('click',function(){
       document.dispatchEvent(new CustomEvent('playmenu:select',{detail:{mode:m.mode}}));
       if((m.mode==='freestyle'||m.mode==='carrom'||m.mode==='disc') && window.TableSelect)window.TableSelect.open(m.mode);else if(typeof api.onSelect==='function')api.onSelect(m.mode);else soon();

@@ -274,7 +274,7 @@
   function hide(){clearTimeout(tm);pg.classList.remove('on');pg.setAttribute('aria-hidden','true');}
   document.addEventListener('matchwin',function(e){
     var w=e&&e.detail&&e.detail.winner;clearTimeout(tm);
-    tm=setTimeout(function(){if(match.classList.contains('on'))show(w==='top'?'top':'bottom');},2500);   /* after the "You Winner" banner */
+    tm=setTimeout(function(){if(match.classList.contains('on'))show(w==='top'?'top':'bottom');},1000);   /* after the "You Winner" banner */
   });
   document.addEventListener('langchange',texts);
   document.getElementById('rpBack').onclick=function(){

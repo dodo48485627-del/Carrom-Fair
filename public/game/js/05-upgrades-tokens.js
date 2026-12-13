@@ -234,7 +234,7 @@ EventTarget.prototype.addEventListener=function(t,fn,op){
  if((t==='touchstart'||t==='touchmove'||t==='wheel')&&(op===undefined||op===false||op===true)){op={capture:!!op,passive:true};}
  return o.call(this,t,fn,op);};
 /* a screen that is not shown does no layout/paint work */
-var st=document.createElement('style');st.textContent='[aria-hidden="true"]:not(.on):not(.open){content-visibility:auto}';document.head.appendChild(st);
+var st=document.createElement('style');st.textContent='[aria-hidden="true"]:not(.on):not(.open):not(#home):not(#offMatch):not(#modePop):not(#ft){content-visibility:auto}';document.head.appendChild(st);
 })();
 
 /* === #75 tokens-js (L4629) === */

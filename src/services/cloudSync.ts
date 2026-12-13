@@ -15,6 +15,23 @@ import {
 } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../firebase';
 
+export interface BotBrainState {
+  v: number;
+  locked: boolean;
+  shotsObserved: number;
+  avgPower: number;
+  powerSpread: number;
+  breakPower: number;
+  cutPref: number;
+  bankRate: number;
+  pocketRate: number;
+  foulRate: number;
+  aggression: number;
+  avgThinkMs: number;
+  avgAimMs: number;
+  updatedAtMs: number;
+}
+
 export interface CloudGameState {
   uid: string;
   email?: string;
@@ -36,6 +53,7 @@ export interface CloudGameState {
   equippedStriker: string;
   powerIndex: number;
   puckIndex: number;
+  trailIndex?: number;
   unlockedStrikers: string[];
   strikerLevels: Record<string, number>;
   pieceCounts: Record<string, number>;
@@ -46,6 +64,7 @@ export interface CloudGameState {
     music: boolean;
     vibration: boolean;
   };
+  botBrain?: BotBrainState;
 }
 
 export interface LeaderboardRow {
@@ -134,6 +153,39 @@ function cleanMapArray(
   return out;
 }
 
+function sanitizeBotBrain(raw: unknown): BotBrainState | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const b = raw as Record<string, unknown>;
+  return {
+    v: clampInt(b.v, 1, 100, 1),
+    locked: Boolean(b.locked),
+    shotsObserved: clampInt(b.shotsObserved, 0, 25, 0),
+    avgPower: clampInt(b.avgPower, 150, 980, 580),
+    powerSpread: clampInt(b.powerSpread, 30, 350, 145),
+    breakPower: clampInt(b.breakPower, 500, 980, 845),
+    cutPref: clampInt(b.cutPref, 0, 1000, 460),
+    bankRate: clampInt(b.bankRate, 0, 1000, 115),
+    pocketRate: clampInt(b.pocketRate, 200, 900, 640),
+    foulRate: clampInt(b.foulRate, 0, 300, 45),
+    aggression: clampInt(b.aggression, 100, 900, 500),
+    avgThinkMs: clampInt(b.avgThinkMs, 400, 8000, 1450),
+    avgAimMs: clampInt(b.avgAimMs, 350, 5000, 1180),
+    updatedAtMs: clampInt(b.updatedAtMs, 0, 9999999999999, 0),
+  };
+}
+
+function mergeBotBrains(a?: BotBrainState, b?: BotBrainState): BotBrainState | undefined {
+  if (!a) return b;
+  if (!b) return a;
+  if (a.locked && !b.locked) return a;
+  if (b.locked && !a.locked) return b;
+  if (a.locked && b.locked) return a.updatedAtMs >= b.updatedAtMs ? a : b;
+  if (a.shotsObserved !== b.shotsObserved) {
+    return a.shotsObserved > b.shotsObserved ? a : b;
+  }
+  return a.updatedAtMs >= b.updatedAtMs ? a : b;
+}
+
 export function sanitizeStateForCloud(user: User, raw: Record<string, unknown>): CloudGameState {
   const uid = cleanId(user.uid, 128, 'unknown');
   const langRaw = typeof raw.lang === 'string' && VALID_LANGS.has(raw.lang) ? raw.lang : 'en';
@@ -169,6 +221,7 @@ export function sanitizeStateForCloud(user: User, raw: Record<string, unknown>):
     equippedStriker: cleanText(raw.equippedStriker, 64, 'Classic'),
     powerIndex: clampInt(raw.powerIndex, 0, 100, 0),
     puckIndex: clampInt(raw.puckIndex, 0, 100, 0),
+    trailIndex: clampInt(raw.trailIndex, 0, 100, 1),
     unlockedStrikers: Array.from(unlockedSet),
     strikerLevels: cleanIntMap(raw.strikerLevels, 40, 48, 20),
     pieceCounts: cleanIntMap(raw.pieceCounts, 64, 48, 100000),
@@ -180,6 +233,9 @@ export function sanitizeStateForCloud(user: User, raw: Record<string, unknown>):
       vibration: rawSettings.vibration !== false,
     },
   };
+
+  const botBrain = sanitizeBotBrain(raw.botBrain);
+  if (botBrain) state.botBrain = botBrain;
 
   const photo = cleanPhotoUrl(raw.photoURL || user.photoURL);
   if (photo) state.photoURL = photo;
@@ -298,7 +354,11 @@ export function mergeCloudAndLocal(
     cleanCloud.gems !== 20 ||
     cleanCloud.tokens > 0 ||
     cleanCloud.unlockedStrikers.length > 1 ||
-    Object.keys(cleanCloud.pieceCounts).length > 0;
+    Object.keys(cleanCloud.pieceCounts).length > 0 ||
+    cleanCloud.avatarId !== 'av0' ||
+    cleanCloud.frameId !== 'fr0';
+
+  const mergedBrain = mergeBotBrains(cleanCloud.botBrain, sanitizeBotBrain(local.botBrain));
 
   // Prefer cloud account whenever it has any saved progress or wallet changes;
   // only seed a brand-new empty cloud profile from local guest progress.
@@ -306,8 +366,11 @@ export function mergeCloudAndLocal(
   const localLevel = clampInt(local.level, 1, 200, 1);
   const localXp = clampInt(local.xp, 0, 2000000000, 0);
   if (!cloudHasProgress && (localMatches > 0 || localLevel > 1 || localXp > 0)) {
-    return sanitizeStateForCloud(user, local);
+    const out = sanitizeStateForCloud(user, local);
+    if (mergedBrain) out.botBrain = mergedBrain;
+    return out;
   }
+  if (mergedBrain) cleanCloud.botBrain = mergedBrain;
   return cleanCloud;
 }
 
